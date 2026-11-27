@@ -106,6 +106,11 @@ export default function LabTrendsPage() {
             + Upload Lab Report
           </Button>
         </Link>
+        {abnormalCount > 0 && (
+          <Link href={`/find-professional?category=${encodeURIComponent(activeTrend?.test_name || "Abnormal laboratory finding")}&risk=High`}>
+            <Button size="sm" variant="outline" className="text-xs">Find Nearby Professional</Button>
+          </Link>
+        )}
       </div>
 
       {/* Tracked Test Selector Pills */}

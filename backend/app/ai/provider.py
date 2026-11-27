@@ -310,8 +310,11 @@ class OpenAIProvider(AIProvider):
 
         system = (
             "You are a medical document information extraction assistant. "
-            "Extract structured JSON exactly matching the schema. "
+            f"Extract structured JSON exactly matching this JSON schema:\n{json.dumps(StructuredExtraction.model_json_schema())}\n\n"
             "Never invent data. Use empty lists/None for missing values. "
+            "For irregular prescriptions or missing dosages, extract the medicine name and leave dosage/frequency as null. "
+            "For lab values without reference ranges, extract the value and unit, leaving reference ranges null. "
+            "For allergies, extract positive allergies. 'NKDA' means an empty allergies list. "
             "Do not give medical advice."
         )
         user = (
@@ -358,18 +361,45 @@ class OpenAIProvider(AIProvider):
             return validated.model_dump()
         except Exception as retry_err:
             logger.error("Repair prompt extraction also failed (%s). Falling back to safe partial salvage.", retry_err)
-            # Safe partial salvage
+            
+            # Safe partial salvage: try to extract valid sub-lists even if the root fails
+            salvaged_meds = []
+            salvaged_labs = []
+            try:
+                # If we have `raw` from the first attempt or repair attempt
+                if 'raw' in locals() and raw.strip():
+                    parsed = json.loads(raw)
+                    from app.schemas.medical import MedicationIn, LabResultIn
+                    if isinstance(parsed, dict):
+                        if isinstance(parsed.get("medications"), list):
+                            for m in parsed["medications"]:
+                                try:
+                                    salvaged_meds.append(MedicationIn.model_validate(m))
+                                except Exception:
+                                    pass
+                        if isinstance(parsed.get("lab_results"), list):
+                            for l in parsed["lab_results"]:
+                                try:
+                                    salvaged_labs.append(LabResultIn.model_validate(l))
+                                except Exception:
+                                    pass
+            except Exception as e:
+                logger.error("Total failure during partial salvage: %s", e)
+
             safe_fallback = StructuredExtraction(
-                warnings=[f"Automated AI parsing encountered formatting issue: {str(retry_err)}. Manual review advised."]
+                medications=salvaged_meds,
+                lab_results=salvaged_labs,
+                warnings=[f"Automated AI parsing encountered formatting issue: {str(retry_err)}. Partial salvage applied. Manual review advised."]
             )
             return safe_fallback.model_dump()
 
     def answer_question(self, question: str, context_chunks: list[str]) -> dict[str, Any]:
         system = (
-            "You are a medical records research assistant. Answer ONLY using the provided "
-            "context excerpts from the patient's uploaded documents. Never use general medical "
-            "knowledge as if it came from the documents. If the context lacks the information, say: "
-            "'The uploaded records do not contain enough reliable information to answer this question.' "
+            "You are a medical records research assistant. "
+            "Your context includes both verbatim text excerpts from uploaded documents and a [STRUCTURED CLINICAL PROFILE] containing system-generated safety alerts, active medications, and allergies. "
+            "Answer ONLY using the provided context. Never use general medical knowledge as if it came from the context. "
+            "If the question asks about drug interactions, dosage conflicts, or duplicate medications, and a relevant Safety Alert is present in the structured profile, you MUST report it. "
+            "If the context lacks the information, say: 'The uploaded records do not contain enough reliable information to answer this question.' "
             "Do not instruct patients to start, stop, or change any medication. "
             "Return JSON with keys: answer, reasoning_summary, evidence (list of {snippet, document, page}), "
             "confidence (0-100), risk_level, recommendation, disclaimer."

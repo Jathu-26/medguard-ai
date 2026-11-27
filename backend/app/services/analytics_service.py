@@ -61,6 +61,7 @@ def get_alerts(db: Session, patient_id: str) -> list[AlertOut]:
     for a in alerts:
         result.append(
             AlertOut(
+                id=a.id,
                 title=a.title,
                 category=a.category,
                 risk_level=a.risk_level,

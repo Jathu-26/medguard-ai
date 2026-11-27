@@ -39,6 +39,7 @@ interface ChatMessage {
   timestamp: string;
   citations?: EvidenceCitation[];
   confidence?: number;
+  riskLevel?: string | null;
   disclaimer?: string;
 }
 
@@ -115,6 +116,7 @@ function ChatContent() {
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         citations: (res.citations || (Array.isArray(res.evidence) ? (res.evidence as any[]) : [])) as any[],
         confidence: res.confidence,
+        riskLevel: res.risk_level,
         disclaimer: res.disclaimer || undefined,
       };
 
@@ -252,6 +254,9 @@ function ChatContent() {
                       )}
                     </div>
                   </div>
+                  {isAI && ((msg.riskLevel || "").toLowerCase() === "high" || (msg.riskLevel || "").toLowerCase() === "critical" || (msg.confidence || 100) < 55) && (
+                    <Link href={`/find-professional?category=${encodeURIComponent("AI review")}&risk=${encodeURIComponent(msg.riskLevel || "")}`} className="inline-block text-xs text-sky-700 dark:text-sky-300 font-semibold">Find Nearby Professional →</Link>
+                  )}
 
                   {/* Evidence Citations Dropdown */}
                   {msg.citations && msg.citations.length > 0 && (

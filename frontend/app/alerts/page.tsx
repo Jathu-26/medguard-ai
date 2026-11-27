@@ -243,6 +243,11 @@ export default function SafetyAlertsPage() {
                         <span>Ask AI About This</span>
                       </Button>
                     </Link>
+                    {(alert.risk_level?.toLowerCase() === "high" || alert.risk_level?.toLowerCase() === "critical" || alert.confidence < 55) && (
+                      <Link href={`/find-professional?patientId=${encodeURIComponent(activePatient.id)}&alertId=${encodeURIComponent(alert.id || "")}&trigger=alert`}>
+                        <Button size="sm" variant="default" className="text-xs gap-1 h-8 shrink-0"><ShieldAlert className="w-3.5 h-3.5" />Find Nearby Professional</Button>
+                      </Link>
+                    )}
                   </div>
                 </CardHeader>
 

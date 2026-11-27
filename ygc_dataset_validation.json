@@ -1,0 +1,1570 @@
+{
+  "patients": {
+    "Patient X": {
+      "id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+      "documents": [
+        {
+          "dataset_path": "Patient x\\Year 1\\1.png",
+          "document": {
+            "id": "f605d9e4-6334-43ec-89a5-fa17e054431f",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "file_name": "c9b705ede4be485299385d9ffac0050c.png",
+            "original_name": "1.png",
+            "mime_type": "image/png",
+            "size_bytes": 93730,
+            "page_count": 1,
+            "classification": "Unknown \u2013 requires review",
+            "document_date": "2023-09-04",
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 64.0,
+            "processing_status": "needs_review",
+            "error_message": "Extraction confidence is low or the document type could not be reliably identified. Professional review recommended.",
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T14:59:34.664736"
+          },
+          "job": {
+            "id": "86d4f661-1457-42ad-a68b-bb14d7689abe",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "status": "needs_review",
+            "current_stage": "Completed with review needed",
+            "overall_progress": 100.0,
+            "error_message": "Extraction confidence is low or the document type could not be reliably identified. Professional review recommended.",
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed with review needed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "Dr: Ak MS: Reg: No: MMC 2018\nhospital B/503_ 411000_ Ph: Timing: 09.00 AM - 01.00 PM, 06.00 PM - 08.00 PM Closed: Sunday\nDate: 30-Aug-2023\nID: 11 - OPD6 PATIENT (M) 13Y Mob_ No:: 94 Address: Weight (Kg): 80_ Height (Cm): 200 (B.M.I: 20.00) , BP: 120/80 mmHg\nChief Complaints Clinical Findings FEVER WITH CHILLS (4 DAYS) THESE ARE TEST FINDINGS FOR TEST HEADACHE (2 DAYS) PATIENT ENTERING SAMPLE DIAGNOSIS AND SAMPLE SAMPLE PRESCRIF AUAQN Diagnosis: MALARIA\nMedicine Name 1) TAB. ABCIXIMAB\nDosage Morning\nDuration\n8 Days (Tot:8 Tab)\n2) TAB. VOMILAST\nMorning, Night (After Food)\nDays (Tot:16 Tab)\nDOXYLAMINE IOMG PYRIDOXINE 10 MG FOLC ACID 2.5 MG\n3) CAP. ZOCLAR 500\nMorning\nDavs (Tot:3 Cap)\nCLARITHROMYCIN 50OMG\n4) TAB. GESTAKIND 1O/SR\nNight\nDays (Tot:4 Tab)\nISOXSUPRINE 10 MG\nAdvice: TAKE BED REST DO NOT EAT OUTSIDE FOOD EAT EASY TO DIGEST FOOD LIKE BOILED RICE WITH DAAL\nFollow Up: 04-09-2023\nSusbtitute with equivalent Generics as required",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient x\\Year 1\\2.png",
+          "document": {
+            "id": "bc293816-af17-41ac-bcf7-1bafddeeb7b6",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "file_name": "8b765dca0cd34de3815cc9e467d79def.png",
+            "original_name": "2.png",
+            "mime_type": "image/png",
+            "size_bytes": 84328,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": "2020-05-12",
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 64.0,
+            "processing_status": "completed",
+            "error_message": null,
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T14:59:58.369019"
+          },
+          "job": {
+            "id": "bc1ac47e-6a20-433c-b1ca-572346d9397c",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "status": "completed",
+            "current_stage": "Completed",
+            "overall_progress": 100.0,
+            "error_message": null,
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "MBBSMD MS: Reg No: 270988 | Mob Na:\nNear 411038.\n\"unt\nLOREM IRSLS\"\nTiming: 09.00 AM - 02.00 PM Closed: Thursday\nDate: 27-Apr-2020_ 04:37 PA\nID: 266 DEMO PATIENT (M) Address: PUNE Temp (deg): 36_ 120/80 mmHg\nSAMPLE PRESCRIPTION\nMedicine Name 1) TAB_ DEMO MEDICINE 1\nDosage Momino Night (Before Food) Moming Night (Before Food}\nDuration\n10 Days (Tot:20 Tab) Days (Tot:20 Cap) homino Eve, Night 10 Davs (After Food) (Tot:40 Tab) 1/2 Moming 1/2 Night Days [Atter Foodi (Tot:10\n2) CAP: DEMO MEDICINE 2\n3) TAB: DEMO MEDICINE 3\n4) TAB DEMO MEDICINE 4\nAdvice Given: AVOID OILY AND SPICY FOOD\nFollow Up: 12-05-2020\nCHOICE TO PRINT CHART ON Rx\nCharts\nATi\n1Iir = 1 3 =\n55\n35 2\n501%5\nSquatunc MB.B.S- MD- A.s:",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient x\\Year 2\\1.png",
+          "document": {
+            "id": "cfc3b02e-dca2-425c-b007-474905954703",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "file_name": "7211fd3132df42cfb5d25c947b098b06.png",
+            "original_name": "1.png",
+            "mime_type": "image/png",
+            "size_bytes": 78974,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": "2019-07-04",
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 64.0,
+            "processing_status": "completed",
+            "error_message": null,
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:00:09.972819"
+          },
+          "job": {
+            "id": "e12c1721-b0f7-4a61-a208-fb63f3bf5855",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "status": "completed",
+            "current_stage": "Completed",
+            "overall_progress": 100.0,
+            "error_message": null,
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "Dc: = MBBS_MDMS Rep No: 411038. 270988 Timing: 09:00 AM 02.00 PM | LOREM IRUA Closed: Thursday\nDate: 04-07-2019\nID: 14 EMO PATIENT (M) / 8 Y Address: Weight(kg): 25, Height (cms): 127, BP= 120/80 mmHg\nReferred By: Dr. Demo\nDiagnosis: FEVER\nSAMPLE PRESCRIPTION\nMedicine Name 1) TAB_ DEMO MEDICINE 1\nDosage {34+6 1 ZA {345 {a4 #nr, 1 FMT; 1 & J) 42r8.uz w I\nDuration 10 [7 (3a:20 miferri) 2) CAP: DEMO MEDICINE 2 10 67 (3u:20 #4d) 3) TAB: DEMO MEDICINE 3 10 [7 (3a:40 miferri) 4) TAB: DEMO MEDICINE 4 10 67 [u1o Il@i) WITH INSTRUCTIONS IN HINDI Advice Given: Jart 531 4rm f4Q yTai vid: 15-07-2019 OREMPSUM Tcuf &loC M COES KE3E Siqntune\nMB,B.S , MD M.S_",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient x\\Year 2\\2.png",
+          "document": {
+            "id": "27cf7398-e597-4b82-893a-d76d397d1baf",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "file_name": "e8e5bb43523c4b64bc0513fa9f9f6a48.png",
+            "original_name": "2.png",
+            "mime_type": "image/png",
+            "size_bytes": 91498,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": "2020-01-17",
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 64.0,
+            "processing_status": "completed",
+            "error_message": null,
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:00:21.632035"
+          },
+          "job": {
+            "id": "48a4ca11-784b-4432-8023-8ca839474874",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "status": "completed",
+            "current_stage": "Completed",
+            "overall_progress": 100.0,
+            "error_message": null,
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "MBBSMDMS Reg: No: 270988 Mob No:\nTiming: 09.00 AM 02.00 PM Closed: Thursday\nLOPEM IES4\"\nDate: 02-Jan-2020, 03.26 PM\nID: 14 DEMO PATIENT (M) Address: Weight(kg): 58, Height (cms): 130, BP: 120/80 mmhg\nReferred By: Dr. Rane\nKnown History Of ABC PQR\nKnown History included while printing Rx\nChief Complaints ACIDITY DAyS\nClinical Findings\nDEMO FINDING\nHotes; SAMPLE INTERNAL NOTE\nDlaonosis: FEVER\nDetailed Prescription along with procedure conducted Complaints, Clinical Findings, DEMO PROCEDURE Diagnosis and Procedures done Medicne_ came Dosage Duration 1} TAB, DEMO MEDICINE Morning Night Days R {Betore Food) Sum (Tot:20 Tab} 2} CAP, DEMO MEDICINE cUR Hcrnino Night \u20ac $ HE? Days {Betore Fcodr TTot;20 Cap)\nInvestiqations: X-RAY P-53\nAdvice Given: AVOID OILY AND SPICY FOOD\nFollow Up: 17-01-2020\nSmnatuxc M.B.BS , M.D- MS_",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient x\\Year 3\\1.png",
+          "document": {
+            "id": "91169e62-69f6-4059-ae6e-fe405e8146c0",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "file_name": "dbfd4b44be1e4c5d8d0d18feb1c43a99.png",
+            "original_name": "1.png",
+            "mime_type": "image/png",
+            "size_bytes": 99163,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": "2019-10-18",
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 64.0,
+            "processing_status": "completed",
+            "error_message": null,
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:00:33.821335"
+          },
+          "job": {
+            "id": "6521c020-7ebe-45db-99ea-9d8f0021b77e",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "status": "completed",
+            "current_stage": "Completed",
+            "overall_progress": 100.0,
+            "error_message": null,
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "MBBS,MDMS | Reg: No: 411038. 270988 Mob: Nu: Timning: 09.00 AM 02.00 PM | LOREMIRUN Closed: Thursday\nDate= 03-Oct-2019, 12:04 PM\nID: 14 _ DEMO PATIENT (M) Address: Weight(kg): 25, Height (cms): 127 (BML 15.50), BP: 120/80 mmHg\nReferred By: Dr. Demo\nDiagnosis: FEVER SAMPLE PRESCRIPTION WITH DATE AND TIME MedicineName Dosage  Duration 1) TAB_ DEMO MEDICINE @ontlog; @Jl0l 0IQumuo (GaHaomIn @xnnJ) (6@20@o;20 0j2l8) 2) CAP. DEMO MEDICINE @ontloe; @03l@] BIQmo (Gaumoolm @xn]) (6@20@0:20 dOnuoua) 3) TAB_ DEMO MEDICINE @onlo@l, 24@I@levv; , BIQMo 66Qalenoo- @DL0) | (0@200:40 022l8) (eaulmoolm GUbndlo_ 4) TAB DEMO MEDICINE 1/2 @Iniloel; 42 @307 @IQmuo INSTRUCTIONSINHAUAYALAM4Q42009:40 412le) Advice Given: DRINK BOILED WATER ODeMIPSUM @1Sj@10 ~Jlotojom: 18-10-2019 QCAN CoEs HERE\n3mnatun\nMBB.S  MD M.S.",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient x\\Year 3\\2.png",
+          "document": {
+            "id": "ad3d4d1f-968c-432b-9db8-1b47f3d41bd3",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "file_name": "ba8a3ef692874156aa12cdc2742264c5.png",
+            "original_name": "2.png",
+            "mime_type": "image/png",
+            "size_bytes": 65408,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": "2010-08-05",
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 64.0,
+            "processing_status": "completed",
+            "error_message": null,
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:00:45.678549"
+          },
+          "job": {
+            "id": "44a29593-070c-4937-a2d3-616b668fc71f",
+            "patient_id": "fad808db-bd2d-424c-a76d-e05787541fa8",
+            "status": "completed",
+            "current_stage": "Completed",
+            "overall_progress": 100.0,
+            "error_message": null,
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "Test MBBS | Reg No: T123 Mob.Ho: 9421262709\n1274\nming: 09.00 AM - 02.00 PM; 05.D0 PM - 09.00 PM Closed: Monday\nDace 05-08-2010\nDUMMY PATIENT (F) Mdaresse\nReetter By: Dr.\nChlel Complaints; FEBAEB= DASI (2 DAYS)\nDlaanosis; FEVER WITH cSAMPLE PRESCRIPTION\nMedicine Hati\nDosade\n1) CAP. WARFARIM\nGemnto\n(33*u3- (380 134' Gn\n(Ley:5 5348)\nFMPHETAHINE\nVaettn\nDEXTROAMPHETAMINE HIXED 5lTS\n(Lu:s Eutn\n3) TaB_ ~ETOTTFEN\n{388 ~3o , crictol) {8 ~eo)\nbiu\n(Ley:10 rvn)\nCROCNE\nbiu\n(Ley:4 [uert} Vaettn KANMADA\n5) CAP J5PIRIN\nCODEINE WTHINSIEECTIONS\nAdylce Given: Vy @nd OILY Food COKPLETE RED REST\nIafs Emeraa 13-08-2019 34801\nMBBS",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "id": "5ec753cc-c681-4e52-bd66-60f262d0c021",
+          "event_date": "2023-09-04",
+          "event_type": "visit",
+          "document_type": "Unknown \u2013 requires review",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "Dr: Ak MS: Reg: No: MMC 2018\nhospital B/503_ 411000_ Ph: Timing: 09.00 AM - 01.00 PM, 06.00 PM - 08.00 PM Closed: Sunday\nDate: 30-Aug-2023\nID: 11 - OPD6 PATIENT (M) 13Y Mob_ No:: 94 Address: Weight (Kg): 80_ Height (Cm): 200 (B.M.I: 20.00) ",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "1.png",
+          "source_document_id": "f605d9e4-6334-43ec-89a5-fa17e054431f",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "acf20ee0-5507-460e-b1bf-952ca4566e83",
+          "event_date": "2020-05-12",
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "MBBSMD MS: Reg No: 270988 | Mob Na:\nNear 411038.\n\"unt\nLOREM IRSLS\"\nTiming: 09.00 AM - 02.00 PM Closed: Thursday\nDate: 27-Apr-2020_ 04:37 PA\nID: 266 DEMO PATIENT (M) Address: PUNE Temp (deg): 36_ 120/80 mmHg\nSAMPLE PRESCRIPTION\nMedicine Name",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "2.png",
+          "source_document_id": "bc293816-af17-41ac-bcf7-1bafddeeb7b6",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "4c32731f-8f55-4d75-86c8-95e9a854db5a",
+          "event_date": "2020-01-17",
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "MBBSMDMS Reg: No: 270988 Mob No:\nTiming: 09.00 AM 02.00 PM Closed: Thursday\nLOPEM IES4\"\nDate: 02-Jan-2020, 03.26 PM\nID: 14 DEMO PATIENT (M) Address: Weight(kg): 58, Height (cms): 130, BP: 120/80 mmhg\nReferred By: Dr. Rane\nKnown History Of A",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "2.png",
+          "source_document_id": "27cf7398-e597-4b82-893a-d76d397d1baf",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "4f31bd6c-5722-4a54-b008-1305620a3c17",
+          "event_date": "2019-10-18",
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "MBBS,MDMS | Reg: No: 411038. 270988 Mob: Nu: Timning: 09.00 AM 02.00 PM | LOREMIRUN Closed: Thursday\nDate= 03-Oct-2019, 12:04 PM\nID: 14 _ DEMO PATIENT (M) Address: Weight(kg): 25, Height (cms): 127 (BML 15.50), BP: 120/80 mmHg\nReferred By: ",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "1.png",
+          "source_document_id": "91169e62-69f6-4059-ae6e-fe405e8146c0",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "330aea97-5693-4186-869a-507d3c906c9a",
+          "event_date": "2019-07-04",
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "Dc: = MBBS_MDMS Rep No: 411038. 270988 Timing: 09:00 AM 02.00 PM | LOREM IRUA Closed: Thursday\nDate: 04-07-2019\nID: 14 EMO PATIENT (M) / 8 Y Address: Weight(kg): 25, Height (cms): 127, BP= 120/80 mmHg\nReferred By: Dr. Demo\nDiagnosis: FEVER\n",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "1.png",
+          "source_document_id": "cfc3b02e-dca2-425c-b007-474905954703",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "b0b8fe04-e286-4e80-b2d7-b753c54b1782",
+          "event_date": "2010-08-05",
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "Test MBBS | Reg No: T123 Mob.Ho: 9421262709\n1274\nming: 09.00 AM - 02.00 PM; 05.D0 PM - 09.00 PM Closed: Monday\nDace 05-08-2010\nDUMMY PATIENT (F) Mdaresse\nReetter By: Dr.\nChlel Complaints; FEBAEB= DASI (2 DAYS)\nDlaanosis; FEVER WITH cSAMPLE ",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "2.png",
+          "source_document_id": "ad3d4d1f-968c-432b-9db8-1b47f3d41bd3",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        }
+      ],
+      "alerts": [],
+      "trends": []
+    },
+    "Patient Y": {
+      "id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+      "documents": [
+        {
+          "dataset_path": "Patient y\\Year 1\\1.png",
+          "document": {
+            "id": "b4a93fac-9932-479c-acca-8d1c61cf2c5c",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "file_name": "1901a4c7bc63418cb4abc773b60f7f7c.png",
+            "original_name": "1.png",
+            "mime_type": "image/png",
+            "size_bytes": 322349,
+            "page_count": 1,
+            "classification": "Unknown \u2013 requires review",
+            "document_date": null,
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 51.5,
+            "processing_status": "needs_review",
+            "error_message": "Extraction confidence is low or the document type could not be reliably identified. Professional review recommended.",
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:00:59.172920"
+          },
+          "job": {
+            "id": "32d36408-621e-430e-a545-5fb05735fb6d",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "status": "needs_review",
+            "current_stage": "Completed with review needed",
+            "overall_progress": 100.0,
+            "error_message": "Extraction confidence is low or the document type could not be reliably identified. Professional review recommended.",
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed with review needed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "Dispensary Stamp\nOtenarne\nAddrc \ncont Hamo D4e\"498 Numnby tejimcnt Ensrc dose etated\nNHS Nmmbar\nPRIVATE DocTOR CorcERTA XL 01DIFE)) REzETfE TArLETS 36m9 (TheTy Szx mILLIGrAm< TaKE One Tagu7 OwcE A By Zv ThE 72onING 2oz 24 (TJErTY Foun) DaYS TetaL Of 34CETY fBva) TABLETS Signature Pro cribec Date 07 /1c/aoza\ndoctor\nISLA\ndi penser\nPrescm:_ Tacnt\nSkyLiGHT PSYCHIATRY GROVE HOUSE,LUTYENS CLOSE LYCHPIT BASINGSTOKE HAMPSHIRE RG24 BAG UTz56 318566 HAMPSHIRE AND ISLE OF WIGHT QRL",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient y\\Year 1\\2.png",
+          "document": {
+            "id": "cf67d06f-f58a-4be0-82ac-5b68721940db",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "file_name": "7441069338b74cbea892d5ce46f66217.png",
+            "original_name": "2.png",
+            "mime_type": "image/png",
+            "size_bytes": 92399,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": "2019-05-01",
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 64.0,
+            "processing_status": "completed",
+            "error_message": null,
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:01:09.020554"
+          },
+          "job": {
+            "id": "b99884d2-ec62-472d-ac5b-6cc3e6e9e719",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "status": "completed",
+            "current_stage": "Completed",
+            "overall_progress": 100.0,
+            "error_message": null,
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "Quest Care Medical Clinic Anand Society, Dindayal Road, Ghatkopar Mumbai, 368585 Ph: 08097700800\nquestcare MEDTCA L clinic\nPatient: Aakruti Kapoor Female, 31 years 8097700800 Date: 01-05-2019\nMr. Anil Kumar Sharma MD.S. (Pune) Registration No.: A-77363\nComplaint: Full Body Pain, Weakness Feeling\nObservations: High Body Temperature, Reddish eye\nInvestigations Suggested:\nCratine CBC Count\nDiagnosis: Dengue\nRx\nMedicine\nDosage\nDuration\nMeasure\nInstructions\nTab Rantac 150mg\n1-1-1\n3 days\nAfter Meal\nCAP SM FIBRO\n1-0-1\n5 days\nC4u2ul 42\nRemarks: Keep measuring body Temp. twice a day:\nNext follow-up date: Friday May 03,2019 5.00 PM\nAuthorised Signature\nThis is a computer generated document",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient y\\Year 2\\1.jpg",
+          "document": {
+            "id": "eea8e7c4-1a6f-484e-b68e-ee7d3e942097",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "file_name": "73475c93ece942cd9ee5e989c37d4eea.jpg",
+            "original_name": "1.jpg",
+            "mime_type": "image/jpeg",
+            "size_bytes": 34040,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": "2025-11-01",
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 64.0,
+            "processing_status": "completed",
+            "error_message": null,
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:01:43.477143"
+          },
+          "job": {
+            "id": "43e7873a-0625-48f5-9808-302edd3b0cec",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "status": "completed",
+            "current_stage": "Completed",
+            "overall_progress": 100.0,
+            "error_message": null,
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "Clinical Prescription Pationt Name: Priyj' Sharma Age/Sex: 27 / F Weight: 60 kg Date: 01/11/2025\nDlagnosis: Jaundico (Llkely Viral Hepatitis} Investlgatlons (Il neoded): Uvei Functian Tests CBC; Viral Markers (HAY HBV, HCV} USG Abdamen\nTreatment Medicinee Strength Doge Raute FreQuencyv\nDuration\nUncdec cholic 300 mg n\ntab PO\nTwlice daily\n2-4 KAbxs\nUlaanan\n[D FO\ngabPo\ncally\n7-4 4204S\nCOMP\nSilymarin 140 mg ~yuR\"]\ntab PO\nIuce dally\n2-4 %oe*5\nPantoprazolc Aat ttata\n40mJ\ntab PO\nOrE daily\nLal73\nparacotimo {0 Crorni\nsoomg\ntab PO Ony #loz\nEyary ncur Asis ncedcd\nAdvice t0 Patlent juatuly and avatd strcruoue jctiviltez Fodow Dintnnd bolarccd dict AVDd Alcoho nnoemoko compleely_ Orink plenily Waler ard Iluikk; (ORS, coconut water) , Yatritain good personal hyg ene ventinlecillcn Auoiduah1g MhOcessan toxic mcdcations (~nalchal; acataminos Rercrt n nundico *Oreens Khar 07ayeti vortutino severe jocoMnB\nOnly for Educational Purposa;\nAshraful Mollah",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient y\\Year 2\\2.jpg",
+          "document": {
+            "id": "a16aa53c-0eda-4479-8e65-ba41323b42ea",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "file_name": "b4f5c234a4794c08942e869298c9156f.jpg",
+            "original_name": "2.jpg",
+            "mime_type": "image/jpeg",
+            "size_bytes": 31886,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": null,
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 51.5,
+            "processing_status": "needs_review",
+            "error_message": "Extraction confidence is low or the document type could not be reliably identified. Professional review recommended.",
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:01:57.026770"
+          },
+          "job": {
+            "id": "0be34719-98d4-4b59-9a1a-e846f79a8cf5",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "status": "needs_review",
+            "current_stage": "Completed with review needed",
+            "overall_progress": 100.0,
+            "error_message": "Extraction confidence is low or the document type could not be reliably identified. Professional review recommended.",
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed with review needed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "Foak 1289 Nov 11\nDOD PRESCRIPTION MHLLds AinlIeC ICTEM? Jehn&Deet Hm VSN\nV5 5 Nerer [ergetten [Pp_Lz8 MEDCAL FAQTY DATE (DD 478) 23 Jax$9 US Never forgetten\n(Superscription) Unscription) psubdna Amnphze 3944 (Subacription) Tv #JL Fveut (Sitna) Sa 5m2 U1 0 6\n+10\nWeor: srd LOg i+i P3e*uo6 \nEPDNEE Llo? FLED BY: Jock R Frest Ipr KP UsiR 10072 Schature rank_Ahd degree ECMOH 0F | Jan 80 May Be USED   Foa S/0 0idz-LF 012-6201\nMumbEr",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient y\\Year 3\\1.png",
+          "document": {
+            "id": "8ca271d2-3e3a-420c-9003-3b97e77aba38",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "file_name": "bf027cd393304de3b8c4d8565ec562bb.png",
+            "original_name": "1.png",
+            "mime_type": "image/png",
+            "size_bytes": 14587,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": null,
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 69.5,
+            "processing_status": "completed",
+            "error_message": null,
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:02:05.173007"
+          },
+          "job": {
+            "id": "7bcf8162-e7de-4dad-9c68-a21576cb1770",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "status": "completed",
+            "current_stage": "Completed",
+            "overall_progress": 100.0,
+            "error_message": null,
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "John Smith; MD\n100 South First Street Sunrise, CA (555) 654-8274 July 15, 2011 Janie Woodley\nDate Patient Name: Address:\nRX:\nAmoxicillin teaspoon PO BID x 10 days\nRefills:\nJohn Smith) MD",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient y\\Year 3\\2.jpg",
+          "document": {
+            "id": "851562f2-62ef-47b4-927d-106491fa7840",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "file_name": "cba214b846ce496495b67f983f8d523e.jpg",
+            "original_name": "2.jpg",
+            "mime_type": "image/jpeg",
+            "size_bytes": 98183,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": "2007-07-07",
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 82.0,
+            "processing_status": "completed",
+            "error_message": null,
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:02:11.444700"
+          },
+          "job": {
+            "id": "385b42b0-cb7a-42c9-bc0e-0d38aa92f7a3",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "status": "completed",
+            "current_stage": "Completed",
+            "overall_progress": 100.0,
+            "error_message": null,
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "Dr Rakesh Kumar MBBS, MD 115,Civil Lines, Ludhiana Phone: 0161-5030987\nName: Amit Sharma Age /Sex: 55 Male Address: H. No 45, Madel Town, Ludhiana Tel: 5058677 Unit No_ C-238567 Date 07-07-2007\nTab_ Isosorbide dinitrate mg sublingually as and when required Tab_ Isosorbide mononitrate 50 mgSR lod 15 days Tab_ Atenolol 50 mg 15 days Tab_ Aspirin 100 mg 15 days\nDirection: Dispense 10 tablets of isosorbide dinitrate, 15 tablets of isosorbide mononitrate, atenolol and espirin. Sig: Take these tablets after breakfast\nName: Dr Ankur Sharma, MD Regd; No 24456 (Punjab Medical Council)\nOther measures: Life style change recommended Work sttess smoking, etc: Stop working and sit down at the earliest indication of pain cheit Avoid coffee _ nasal decongestant drops Atenolol contraindicated in asthmatics Do not take aspirin empty stomach Revisit after weeks or earlier in case of any distress breathlessness, fainting palpitations.",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient y\\Year 3\\3.jpg",
+          "document": {
+            "id": "7de3435c-9e9d-4a3d-9feb-100cb83ba54b",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "file_name": "74f4aded590d40c4ac88be4d51e3670b.jpg",
+            "original_name": "3.jpg",
+            "mime_type": "image/jpeg",
+            "size_bytes": 98183,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": "2007-07-07",
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 82.0,
+            "processing_status": "completed",
+            "error_message": null,
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:02:21.702410"
+          },
+          "job": {
+            "id": "28400472-c2b7-4039-b1f4-f2c1286b36e7",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "status": "completed",
+            "current_stage": "Completed",
+            "overall_progress": 100.0,
+            "error_message": null,
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "Dr Rakesh Kumar MBBS, MD 115,Civil Lines, Ludhiana Phone: 0161-5030987\nName: Amit Sharma Age /Sex: 55 Male Address: H. No 45, Madel Town, Ludhiana Tel: 5058677 Unit No_ C-238567 Date 07-07-2007\nTab_ Isosorbide dinitrate mg sublingually as and when required Tab_ Isosorbide mononitrate 50 mgSR lod 15 days Tab_ Atenolol 50 mg 15 days Tab_ Aspirin 100 mg 15 days\nDirection: Dispense 10 tablets of isosorbide dinitrate, 15 tablets of isosorbide mononitrate, atenolol and espirin. Sig: Take these tablets after breakfast\nName: Dr Ankur Sharma, MD Regd; No 24456 (Punjab Medical Council)\nOther measures: Life style change recommended Work sttess smoking, etc: Stop working and sit down at the earliest indication of pain cheit Avoid coffee _ nasal decongestant drops Atenolol contraindicated in asthmatics Do not take aspirin empty stomach Revisit after weeks or earlier in case of any distress breathlessness, fainting palpitations.",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient y\\Year 3\\4.jpg",
+          "document": {
+            "id": "df323192-9158-4d2c-8bf9-6e329efdf38a",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "file_name": "44e796a1c1144aad8ea01f3f2b70d5f4.jpg",
+            "original_name": "4.jpg",
+            "mime_type": "image/jpeg",
+            "size_bytes": 16505,
+            "page_count": 1,
+            "classification": "Prescription",
+            "document_date": "2007-07-07",
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 64.0,
+            "processing_status": "completed",
+            "error_message": null,
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:02:33.112583"
+          },
+          "job": {
+            "id": "b1114994-d2a6-4ab1-8347-f78af55e8637",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "status": "completed",
+            "current_stage": "Completed",
+            "overall_progress": 100.0,
+            "error_message": null,
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "Dr Rakesh Kumar MBBS; MD 115, Civil Lines, Ludhiana Phone: 016[-5030987 Namc: Amit Sharma Age/Sex: 55 Male Address: H. No 445, Model tOwn, Ludhiana Tel: 5058677 Unit No C-238567 Dale 07-07-2007\nInj: Dicyclomine HCI 1O mg IM slat Tab. Dicyclomine HCI IO mg Direction: Dispense ampoule of dicyclomine and tablets of dicyclomine Sig; Take one tablet whenever needed\nName: Dr Ankur Sharma; MD Regd. No 24456 (Punjab Medical Council)\nAdditional measures:\nNarcotics may be given Severe pain If pain due soft tissue trauma give NSAIDs Advise semisolid diet",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient y\\Year 3\\5.jpeg",
+          "document": {
+            "id": "7207f23b-ad0d-42f7-a0fc-cd68ae080ccf",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "file_name": "04a172fabb664ad191f9d0fccb42294b.jpeg",
+            "original_name": "5.jpeg",
+            "mime_type": "image/jpeg",
+            "size_bytes": 30344,
+            "page_count": 1,
+            "classification": "Unknown \u2013 requires review",
+            "document_date": null,
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 51.5,
+            "processing_status": "needs_review",
+            "error_message": "Extraction confidence is low or the document type could not be reliably identified. Professional review recommended.",
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:02:40.557802"
+          },
+          "job": {
+            "id": "e14bdb2a-070a-45eb-937f-cad143ebc8ac",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "status": "needs_review",
+            "current_stage": "Completed with review needed",
+            "overall_progress": 100.0,
+            "error_message": "Extraction confidence is low or the document type could not be reliably identified. Professional review recommended.",
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed with review needed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "John M Brown, MD: 100 Main Street Llbertyvllle, Haryland Phone 123-4567\nName Maru Smith Address 123 Broad Street\nDate Jan 9204Y\nLipitor 10 mg Tabs No. 30 Sig: tab cvery day\nRefill times Label: Yes Generic if available: Yes\nJM Brown MD DEA No. 1234563 State License No 65432",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        },
+        {
+          "dataset_path": "Patient y\\Year 3\\6.jpg",
+          "document": {
+            "id": "5892f985-180e-4a14-ad38-bdd44e5d3d88",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "file_name": "3b47f7e6ceee4ad999741d724730a3ab.jpg",
+            "original_name": "6.jpg",
+            "mime_type": "image/jpeg",
+            "size_bytes": 19080,
+            "page_count": 1,
+            "classification": "Unknown \u2013 requires review",
+            "document_date": null,
+            "provider": null,
+            "doctor_name": null,
+            "overall_confidence": 51.5,
+            "processing_status": "needs_review",
+            "error_message": "Extraction confidence is low or the document type could not be reliably identified. Professional review recommended.",
+            "text_extraction_method": "ocr",
+            "ocr_used": true,
+            "created_at": "2026-08-18T15:02:47.229639"
+          },
+          "job": {
+            "id": "5c449851-b2a1-44c5-ae98-830344f27fc1",
+            "patient_id": "f7e49bcb-9943-4b9b-996e-11c5484a3c20",
+            "status": "needs_review",
+            "current_stage": "Completed with review needed",
+            "overall_progress": 100.0,
+            "error_message": "Extraction confidence is low or the document type could not be reliably identified. Professional review recommended.",
+            "stages": [
+              "Reading document",
+              "Extracting text",
+              "Detecting document type",
+              "Extracting clinical entities",
+              "Normalising medicine & lab names",
+              "Persisting entities & cross-referencing",
+              "Completed with review needed"
+            ]
+          },
+          "pages": [
+            {
+              "page_number": 1,
+              "text": "WYtt\nlca Yiteda\nMEDICAL CEKE NorlaGiUs4\nTLAm\nJeL. 544 Fl0kAC E% AN R\nDtc 02 ILZ\nBefaloc Oo~ - /+45 BD Da-zsl_xil-m 10 ~a 1 4 Bp Cimet &i4e 50 ~3 +45, TD Ox?eelal SO~3 +4 QD\nDSteve_Je-4soa\nCOAMEI EefTA",
+              "method": "ocr",
+              "confidence": 60.0
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "id": "f90837b9-236f-47db-b07a-e4a4ac6454da",
+          "event_date": "2025-11-01",
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "Clinical Prescription Pationt Name: Priyj' Sharma Age/Sex: 27 / F Weight: 60 kg Date: 01/11/2025\nDlagnosis: Jaundico (Llkely Viral Hepatitis} Investlgatlons (Il neoded): Uvei Functian Tests CBC; Viral Markers (HAY HBV, HCV} USG Abdamen\nTrea",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "1.jpg",
+          "source_document_id": "eea8e7c4-1a6f-484e-b68e-ee7d3e942097",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "bf478242-1cf8-4219-94da-cf190856c334",
+          "event_date": "2019-05-01",
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "Quest Care Medical Clinic Anand Society, Dindayal Road, Ghatkopar Mumbai, 368585 Ph: 08097700800\nquestcare MEDTCA L clinic\nPatient: Aakruti Kapoor Female, 31 years 8097700800 Date: 01-05-2019\nMr. Anil Kumar Sharma MD.S. (Pune) Registration ",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "2.png",
+          "source_document_id": "cf67d06f-f58a-4be0-82ac-5b68721940db",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "ada9ffc7-ee02-4033-be16-84eea9f1a3c1",
+          "event_date": "2007-07-07",
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "Dr Rakesh Kumar MBBS, MD 115,Civil Lines, Ludhiana Phone: 0161-5030987\nName: Amit Sharma Age /Sex: 55 Male Address: H. No 45, Madel Town, Ludhiana Tel: 5058677 Unit No_ C-238567 Date 07-07-2007\nTab_ Isosorbide dinitrate mg sublingually as a",
+          "diagnoses": [
+            "Asthma"
+          ],
+          "medications": [
+            "Aspirin",
+            "Aspirin"
+          ],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "2.jpg",
+          "source_document_id": "851562f2-62ef-47b4-927d-106491fa7840",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "51b176e8-86b3-4903-91d4-355f8b45c2ed",
+          "event_date": "2007-07-07",
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "Dr Rakesh Kumar MBBS, MD 115,Civil Lines, Ludhiana Phone: 0161-5030987\nName: Amit Sharma Age /Sex: 55 Male Address: H. No 45, Madel Town, Ludhiana Tel: 5058677 Unit No_ C-238567 Date 07-07-2007\nTab_ Isosorbide dinitrate mg sublingually as a",
+          "diagnoses": [
+            "Asthma"
+          ],
+          "medications": [
+            "Aspirin",
+            "Aspirin"
+          ],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "3.jpg",
+          "source_document_id": "7de3435c-9e9d-4a3d-9feb-100cb83ba54b",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "156f8010-d8d0-422a-9b7e-73a000e0e3aa",
+          "event_date": "2007-07-07",
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "Dr Rakesh Kumar MBBS; MD 115, Civil Lines, Ludhiana Phone: 016[-5030987 Namc: Amit Sharma Age/Sex: 55 Male Address: H. No 445, Model tOwn, Ludhiana Tel: 5058677 Unit No C-238567 Dale 07-07-2007\nInj: Dicyclomine HCI 1O mg IM slat Tab. Dicycl",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "4.jpg",
+          "source_document_id": "df323192-9158-4d2c-8bf9-6e329efdf38a",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "7a47282d-909b-46f3-a5d3-d982f8fc7a38",
+          "event_date": null,
+          "event_type": "visit",
+          "document_type": "Unknown \u2013 requires review",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "Dispensary Stamp\nOtenarne\nAddrc \ncont Hamo D4e\"498 Numnby tejimcnt Ensrc dose etated\nNHS Nmmbar\nPRIVATE DocTOR CorcERTA XL 01DIFE)) REzETfE TArLETS 36m9 (TheTy Szx mILLIGrAm< TaKE One Tagu7 OwcE A By Zv ThE 72onING 2oz 24 (TJErTY Foun) DaYS",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "1.png",
+          "source_document_id": "b4a93fac-9932-479c-acca-8d1c61cf2c5c",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "0fa3557c-125d-469e-87d5-7572fa7d4e5e",
+          "event_date": null,
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "Foak 1289 Nov 11\nDOD PRESCRIPTION MHLLds AinlIeC ICTEM? Jehn&Deet Hm VSN\nV5 5 Nerer [ergetten [Pp_Lz8 MEDCAL FAQTY DATE (DD 478) 23 Jax$9 US Never forgetten\n(Superscription) Unscription) psubdna Amnphze 3944 (Subacription) Tv #JL Fveut (Sit",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "2.jpg",
+          "source_document_id": "a16aa53c-0eda-4479-8e65-ba41323b42ea",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "01acdcaa-361f-4435-a31f-be8014ea6448",
+          "event_date": null,
+          "event_type": "visit",
+          "document_type": "Prescription",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "John Smith; MD\n100 South First Street Sunrise, CA (555) 654-8274 July 15, 2011 Janie Woodley\nDate Patient Name: Address:\nRX:\nAmoxicillin teaspoon PO BID x 10 days\nRefills:\nJohn Smith) MD",
+          "diagnoses": [],
+          "medications": [
+            "Amoxicillin"
+          ],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "1.png",
+          "source_document_id": "8ca271d2-3e3a-420c-9003-3b97e77aba38",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "2eaf548b-9841-4cd6-a231-806bc774de89",
+          "event_date": null,
+          "event_type": "visit",
+          "document_type": "Unknown \u2013 requires review",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "John M Brown, MD: 100 Main Street Llbertyvllle, Haryland Phone 123-4567\nName Maru Smith Address 123 Broad Street\nDate Jan 9204Y\nLipitor 10 mg Tabs No. 30 Sig: tab cvery day\nRefill times Label: Yes Generic if available: Yes\nJM Brown MD DEA N",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "5.jpeg",
+          "source_document_id": "7207f23b-ad0d-42f7-a0fc-cd68ae080ccf",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        },
+        {
+          "id": "ecae6b32-f929-4949-9441-7a1d9c39fa89",
+          "event_date": null,
+          "event_type": "visit",
+          "document_type": "Unknown \u2013 requires review",
+          "provider": null,
+          "doctor_name": null,
+          "summary": "WYtt\nlca Yiteda\nMEDICAL CEKE NorlaGiUs4\nTLAm\nJeL. 544 Fl0kAC E% AN R\nDtc 02 ILZ\nBefaloc Oo~ - /+45 BD Da-zsl_xil-m 10 ~a 1 4 Bp Cimet &i4e 50 ~3 +45, TD Ox?eelal SO~3 +4 QD\nDSteve_Je-4soa\nCOAMEI EefTA",
+          "diagnoses": [],
+          "medications": [],
+          "lab_results": [],
+          "allergies": [],
+          "clinical_notes": [],
+          "source_document": "6.jpg",
+          "source_document_id": "5892f985-180e-4a14-ad38-bdd44e5d3d88",
+          "page_numbers": [
+            1
+          ],
+          "supporting_text": null,
+          "confidence": 74.0
+        }
+      ],
+      "alerts": [
+        {
+          "id": "89136ece-0022-4c2a-bcb9-9d221dd1958f",
+          "title": "Missing dosage information: Aspirin",
+          "category": "Missing Information",
+          "risk_level": "Low",
+          "medications_involved": [
+            "Aspirin"
+          ],
+          "relevant_dates": [],
+          "explanation": "No dosage was recorded for 'Aspirin'. The records may be incomplete.",
+          "evidence": [
+            "Aspirin (2.jpg)"
+          ],
+          "source_documents": [
+            "2.jpg"
+          ],
+          "page_numbers": [
+            1
+          ],
+          "confidence": 50.0,
+          "recommended_action": "Available records may be incomplete. Confirm with a clinician."
+        },
+        {
+          "id": "3a5986b1-3ea4-46b5-94c3-a906766f0134",
+          "title": "Missing frequency information: Aspirin",
+          "category": "Missing Information",
+          "risk_level": "Low",
+          "medications_involved": [
+            "Aspirin"
+          ],
+          "relevant_dates": [],
+          "explanation": "No frequency was recorded for 'Aspirin'. The records may be incomplete.",
+          "evidence": [
+            "Aspirin (2.jpg)"
+          ],
+          "source_documents": [
+            "2.jpg"
+          ],
+          "page_numbers": [
+            1
+          ],
+          "confidence": 48.0,
+          "recommended_action": "Available records may be incomplete. Confirm with a clinician."
+        },
+        {
+          "id": "2b04d1ab-4572-49b3-8e2a-29fa0a1567ce",
+          "title": "Missing dosage information: Amoxicillin",
+          "category": "Missing Information",
+          "risk_level": "Low",
+          "medications_involved": [
+            "Amoxicillin"
+          ],
+          "relevant_dates": [],
+          "explanation": "No dosage was recorded for 'Amoxicillin'. The records may be incomplete.",
+          "evidence": [
+            "Amoxicillin (1.png)"
+          ],
+          "source_documents": [
+            "1.png"
+          ],
+          "page_numbers": [
+            1
+          ],
+          "confidence": 50.0,
+          "recommended_action": "Available records may be incomplete. Confirm with a clinician."
+        },
+        {
+          "id": "522cb78a-de11-485e-b017-aa03cbb22cb8",
+          "title": "Possible dosage conflict detected",
+          "category": "Dosage Conflict",
+          "risk_level": "High",
+          "medications_involved": [
+            "Aspirin"
+          ],
+          "relevant_dates": [],
+          "explanation": "Different dosages were recorded for 'Aspirin' across documents. Available records may be incomplete.",
+          "evidence": [
+            "Aspirin dose=100 mg (2.jpg)",
+            "Aspirin dose=None (2.jpg)",
+            "Aspirin dose=100 mg (3.jpg)",
+            "Aspirin dose=None (3.jpg)"
+          ],
+          "source_documents": [
+            "2.jpg",
+            "3.jpg"
+          ],
+          "page_numbers": [
+            1
+          ],
+          "confidence": 66.0,
+          "recommended_action": "Professional review strongly recommended."
+        },
+        {
+          "id": "be35c0d9-0203-4ee0-9ce9-b6e3d8e8fbd8",
+          "title": "Duplicate medication detected",
+          "category": "Duplicate Medication",
+          "risk_level": "Medium",
+          "medications_involved": [
+            "Aspirin"
+          ],
+          "relevant_dates": [],
+          "explanation": "The medication 'Aspirin' appears more than once across the uploaded records. This may indicate the same medicine was prescribed by multiple providers. This should be reviewed by a doctor or pharmacist.",
+          "evidence": [
+            "Aspirin (2.jpg)",
+            "Aspirin (2.jpg)",
+            "Aspirin (3.jpg)",
+            "Aspirin (3.jpg)"
+          ],
+          "source_documents": [
+            "2.jpg",
+            "3.jpg"
+          ],
+          "page_numbers": [
+            1
+          ],
+          "confidence": 78.0,
+          "recommended_action": "Professional review strongly recommended."
+        }
+      ],
+      "trends": []
+    }
+  },
+  "questions": {
+    "Patient X": [
+      {
+        "question": "Which medicines changed between visits?",
+        "answer": {
+          "answer": "The uploaded records do not contain enough reliable information to answer this question.",
+          "reasoning_summary": "No clear supporting evidence was found in the uploaded records for this question.",
+          "relevant_dates": [],
+          "medications": [],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 44.0,
+          "risk_level": "Low",
+          "recommendation": "Upload additional documents if available.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      },
+      {
+        "question": "Was the same medicine prescribed more than once?",
+        "answer": {
+          "answer": "The uploaded records do not contain enough reliable information to answer this question.",
+          "reasoning_summary": "No clear supporting evidence was found in the uploaded records for this question.",
+          "relevant_dates": [],
+          "medications": [],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 1.png | Page: 1 | Type: Prescription | Date: 2019-07-04]\nDc: = MBBS_MDMS Rep No: 411038. 270988 Timing: 09:00 AM 02.00 PM | LOREM IRUA Closed: Thursday Date: 04-07-2019 ID: 14 EMO PATIENT (",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 2.png | Page: 1 | Type: Prescription | Date: 2020-05-12]\nMBBSMD MS: Reg No: 270988 | Mob Na: Near 411038. \"unt LOREM IRSLS\" Timing: 09.00 AM - 02.00 PM Closed: Thursday Date: 27-Apr-2020_ 0",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 44.0,
+          "risk_level": "Low",
+          "recommendation": "Upload additional documents if available.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      },
+      {
+        "question": "Were there any dosage conflicts?",
+        "answer": {
+          "answer": "The uploaded records do not contain enough reliable information to answer this question.",
+          "reasoning_summary": "No clear supporting evidence was found in the uploaded records for this question.",
+          "relevant_dates": [],
+          "medications": [],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 1.png | Page: 1 | Type: Prescription | Date: 2019-07-04]\nDc: = MBBS_MDMS Rep No: 411038. 270988 Timing: 09:00 AM 02.00 PM | LOREM IRUA Closed: Thursday Date: 04-07-2019 ID: 14 EMO PATIENT (",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 2.png | Page: 1 | Type: Prescription | Date: 2020-05-12]\nMBBSMD MS: Reg No: 270988 | Mob Na: Near 411038. \"unt LOREM IRSLS\" Timing: 09.00 AM - 02.00 PM Closed: Thursday Date: 27-Apr-2020_ 0",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 44.0,
+          "risk_level": "Low",
+          "recommendation": "Upload additional documents if available.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      },
+      {
+        "question": "Which findings have low confidence?",
+        "answer": {
+          "answer": "The uploaded records do not contain enough reliable information to answer this question.",
+          "reasoning_summary": "No clear supporting evidence was found in the uploaded records for this question.",
+          "relevant_dates": [],
+          "medications": [],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 2.png | Page: 1 | Type: Prescription | Date: 2020-01-17]\nMBBSMDMS Reg: No: 270988 Mob No: Timing: 09.00 AM 02.00 PM Closed: Thursday LOPEM IES4\" Date: 02-Jan-2020, 03.26 PM ID: 14 DEMO PATI",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 1.png | Page: 1 | Type: Unknown \u2013 requires review | Date: 2023-09-04]\nDr: Ak MS: Reg: No: MMC 2018 hospital B/503_ 411000_ Ph: Timing: 09.00 AM - 01.00 PM, 06.00 PM - 08.00 PM Closed: Sunda",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 44.0,
+          "risk_level": "Low",
+          "recommendation": "Upload additional documents if available.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      },
+      {
+        "question": "Did any allergy conflict with a later prescription?",
+        "answer": {
+          "answer": "No allergy conflict was detected in the uploaded records, but records may be incomplete.",
+          "reasoning_summary": "Recorded allergies were compared against prescribed medications.",
+          "relevant_dates": [],
+          "medications": [],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 2.png | Page: 1 | Type: Prescription | Date: 2010-08-05]\nTest MBBS | Reg No: T123 Mob.Ho: 9421262709 1274 ming: 09.00 AM - 02.00 PM; 05.D0 PM - 09.00 PM Closed: Monday Dace 05-08-2010 DUMMY",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 1.png | Page: 1 | Type: Prescription | Date: 2019-07-04]\nDc: = MBBS_MDMS Rep No: 411038. 270988 Timing: 09:00 AM 02.00 PM | LOREM IRUA Closed: Thursday Date: 04-07-2019 ID: 14 EMO PATIENT (",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 66.0,
+          "risk_level": "Low",
+          "recommendation": "Confirm with a clinician if uncertain.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      },
+      {
+        "question": "How did repeated lab results change over time?",
+        "answer": {
+          "answer": "The uploaded records do not contain enough reliable information to answer this question.",
+          "reasoning_summary": "No clear supporting evidence was found in the uploaded records for this question.",
+          "relevant_dates": [],
+          "medications": [],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 1.png | Page: 1 | Type: Prescription | Date: 2019-10-18]\nMBBS,MDMS | Reg: No: 411038. 270988 Mob: Nu: Timning: 09.00 AM 02.00 PM | LOREMIRUN Closed: Thursday Date= 03-Oct-2019, 12:04 PM ID:",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 44.0,
+          "risk_level": "Low",
+          "recommendation": "Upload additional documents if available.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      }
+    ],
+    "Patient Y": [
+      {
+        "question": "Which medicines changed between visits?",
+        "answer": {
+          "answer": "The uploaded records do not contain enough reliable information to answer this question.",
+          "reasoning_summary": "No clear supporting evidence was found in the uploaded records for this question.",
+          "relevant_dates": [],
+          "medications": [],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]\n\nActive/Recorded Medications:\n- Amoxicillin ( BID) [Status: active, Page: 1]\n- Aspirin (100 mg ) [Status: active, Page: 1]\n- aspirin ( ) [Status: active, Page: 1]\n- Aspir",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 44.0,
+          "risk_level": "Low",
+          "recommendation": "Upload additional documents if available.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      },
+      {
+        "question": "Was the same medicine prescribed more than once?",
+        "answer": {
+          "answer": "Yes, the following medicines appear in more than one record: Amoxicillin, Aspirin.",
+          "reasoning_summary": "Duplicate prescription detection compared medicine names across the uploaded documents.",
+          "relevant_dates": [],
+          "medications": [
+            "Amoxicillin",
+            "Aspirin"
+          ],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]\n\nActive/Recorded Medications:\n- Amoxicillin ( BID) [Status: active, Page: 1]\n- Aspirin (100 mg ) [Status: active, Page: 1]\n- aspirin ( ) [Status: active, Page: 1]\n- Aspir",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 1.png | Page: 1 | Type: Unknown \u2013 requires review | Date: ]\nDispensary Stamp Otenarne Addrc cont Hamo D4e\"498 Numnby tejimcnt Ensrc dose etated NHS Nmmbar PRIVATE DocTOR CorcERTA XL 01DIFE)",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 2.png | Page: 1 | Type: Prescription | Date: 2019-05-01]\nQuest Care Medical Clinic Anand Society, Dindayal Road, Ghatkopar Mumbai, 368585 Ph: 08097700800 questcare MEDTCA L clinic Patient: ",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 75.0,
+          "risk_level": "Medium",
+          "recommendation": "Professional review strongly recommended.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      },
+      {
+        "question": "Were there any dosage conflicts?",
+        "answer": {
+          "answer": "The uploaded records do not contain enough reliable information to answer this question.",
+          "reasoning_summary": "No clear supporting evidence was found in the uploaded records for this question.",
+          "relevant_dates": [],
+          "medications": [],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]\n\nActive/Recorded Medications:\n- Amoxicillin ( BID) [Status: active, Page: 1]\n- Aspirin (100 mg ) [Status: active, Page: 1]\n- aspirin ( ) [Status: active, Page: 1]\n- Aspir",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 2.png | Page: 1 | Type: Prescription | Date: 2019-05-01]\nQuest Care Medical Clinic Anand Society, Dindayal Road, Ghatkopar Mumbai, 368585 Ph: 08097700800 questcare MEDTCA L clinic Patient: ",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 2.jpg | Page: 1 | Type: Prescription | Date: 2007-07-07]\nDr Rakesh Kumar MBBS, MD 115,Civil Lines, Ludhiana Phone: 0161-5030987 Name: Amit Sharma Age /Sex: 55 Male Address: H. No 45, Madel ",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 44.0,
+          "risk_level": "Low",
+          "recommendation": "Upload additional documents if available.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      },
+      {
+        "question": "Which findings have low confidence?",
+        "answer": {
+          "answer": "The uploaded records do not contain enough reliable information to answer this question.",
+          "reasoning_summary": "No clear supporting evidence was found in the uploaded records for this question.",
+          "relevant_dates": [],
+          "medications": [],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]\n\nActive/Recorded Medications:\n- Amoxicillin ( BID) [Status: active, Page: 1]\n- Aspirin (100 mg ) [Status: active, Page: 1]\n- aspirin ( ) [Status: active, Page: 1]\n- Aspir",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 44.0,
+          "risk_level": "Low",
+          "recommendation": "Upload additional documents if available.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      },
+      {
+        "question": "Did any allergy conflict with a later prescription?",
+        "answer": {
+          "answer": "No allergy conflict was detected in the uploaded records, but records may be incomplete.",
+          "reasoning_summary": "Recorded allergies were compared against prescribed medications.",
+          "relevant_dates": [],
+          "medications": [],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]\n\nActive/Recorded Medications:\n- Amoxicillin ( BID) [Status: active, Page: 1]\n- Aspirin (100 mg ) [Status: active, Page: 1]\n- aspirin ( ) [Status: active, Page: 1]\n- Aspir",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 2.jpg | Page: 1 | Type: Prescription | Date: ]\nFoak 1289 Nov 11 DOD PRESCRIPTION MHLLds AinlIeC ICTEM? Jehn&Deet Hm VSN V5 5 Nerer [ergetten [Pp_Lz8 MEDCAL FAQTY DATE (DD 478) 23 Jax$9 US N",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 1.jpg | Page: 1 | Type: Prescription | Date: 2025-11-01]\nClinical Prescription Pationt Name: Priyj' Sharma Age/Sex: 27 / F Weight: 60 kg Date: 01/11/2025 Dlagnosis: Jaundico (Llkely Viral H",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 66.0,
+          "risk_level": "Low",
+          "recommendation": "Confirm with a clinician if uncertain.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      },
+      {
+        "question": "How did repeated lab results change over time?",
+        "answer": {
+          "answer": "The uploaded records do not contain enough reliable information to answer this question.",
+          "reasoning_summary": "No clear supporting evidence was found in the uploaded records for this question.",
+          "relevant_dates": [],
+          "medications": [],
+          "tests": [],
+          "evidence": [
+            {
+              "snippet": "[STRUCTURED CLINICAL PROFILE]\n\nActive/Recorded Medications:\n- Amoxicillin ( BID) [Status: active, Page: 1]\n- Aspirin (100 mg ) [Status: active, Page: 1]\n- aspirin ( ) [Status: active, Page: 1]\n- Aspir",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 2.jpg | Page: 1 | Type: Prescription | Date: 2007-07-07]\nDr Rakesh Kumar MBBS, MD 115,Civil Lines, Ludhiana Phone: 0161-5030987 Name: Amit Sharma Age /Sex: 55 Male Address: H. No 45, Madel ",
+              "document": "uploaded record"
+            },
+            {
+              "snippet": "[Document: 3.jpg | Page: 1 | Type: Prescription | Date: 2007-07-07]\nDr Rakesh Kumar MBBS, MD 115,Civil Lines, Ludhiana Phone: 0161-5030987 Name: Amit Sharma Age /Sex: 55 Male Address: H. No 45, Madel ",
+              "document": "uploaded record"
+            }
+          ],
+          "confidence": 44.0,
+          "risk_level": "Low",
+          "recommendation": "Upload additional documents if available.",
+          "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.",
+          "missing_information": []
+        }
+      }
+    ]
+  }
+}

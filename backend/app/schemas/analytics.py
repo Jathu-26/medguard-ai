@@ -20,6 +20,7 @@ class OverviewOut(BaseModel):
 
 
 class AlertOut(BaseModel):
+    id: str | None = None
     title: str
     category: str
     risk_level: str

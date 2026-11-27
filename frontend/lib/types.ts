@@ -237,3 +237,35 @@ export interface UploadQueueItem {
   error?: string;
   documentId?: string;
 }
+
+export interface SpecialtyMatch {
+  primary_specialty: string;
+  fallback_specialty: string;
+  explanation: string;
+  matching_confidence: number;
+  search_keywords: string[];
+}
+
+export interface ProviderResult {
+  name: string;
+  specialty?: string | null;
+  address?: string | null;
+  distance_km?: number | null;
+  phone?: string | null;
+  website?: string | null;
+  open_status?: string | null;
+  map_url: string;
+  data_source: string;
+  ranking_explanation: string;
+  score: number;
+}
+
+export interface ProviderSearchResult {
+  specialty_match: SpecialtyMatch;
+  location_label: string;
+  latitude: number;
+  longitude: number;
+  radius_used_km: number;
+  availability_note: string;
+  providers: ProviderResult[];
+}

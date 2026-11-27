@@ -5,10 +5,10 @@ import re
 
 _CLASSIFICATION_RULES: list[tuple[str, str, str]] = [
     # (label, keyword regex, confidence boost)
-    ("Laboratory report", r"\b(laboratory report|labs?|blood test|glucose|creatinine|hba1c|hdl|ldl|haemoglobin|white blood cell|platelet)\b", "high"),
-    ("Prescription", r"\b(prescription|tablet|capsule|dispense|take \d+ (mg|g)|sig:|rx)\b", "high"),
+    ("Laboratory report", r"\b(laboratory report|labs?|blood test|glucose|creatinine|hba1c|hdl|ldl|haemoglobin|white blood cell|platelet|cratine|cbc count|x-ray|test findings)\b", "high"),
+    ("Prescription", r"\b(prescription|tablet|capsule|dispense|take \d+ (mg|g)|sig:|rx|medicine name|dosage|duration|advice given|symptoms|cap\.|tab\.)\b", "high"),
     ("Discharge summary", r"\b(discharge summary|discharge instructions|discharged|admission summary)\b", "high"),
-    ("Doctor note", r"\b(doctor note|clinical note|progress note|consultation|clinic note|office note)\b", "high"),
+    ("Doctor note", r"\b(doctor note|clinical note|progress note|consultation|clinic note|office note|complaint|findings|advice|history of)\b", "high"),
     ("Medical certificate", r"\b(medical certificate|fit to work|sick leave|medical leave)\b", "high"),
 ]
 
@@ -34,7 +34,10 @@ def classify_document(text: str, file_name: str) -> tuple[str, float]:
                 best_score = score
                 best_label = label
 
+    # Even if unknown, let's not force it to "requires review" if there's enough text
     if best_label == _UNKNOWN_LABEL:
+        if len(text) > 150:
+            return _UNKNOWN_LABEL, 45.0
         return _REVIEW_LABEL, 25.0
     return best_label, round(min(best_score, 96.0), 1)
 
@@ -44,8 +47,10 @@ def compute_confidence(
 ) -> float:
     """Compute an overall extraction confidence score (0-100)."""
     score = 75.0
+    
+    # OCR penalty reduced to accommodate multi-pass OCR logic
     if ocr_used:
-        score -= 10.0  # OCR is less reliable
+        score -= 5.0
     else:
         score += 5.0
 
@@ -58,10 +63,12 @@ def compute_confidence(
 
     med_count = len(structured.get("medications", []))
     lab_count = len(structured.get("lab_results", []))
+    
+    # Stronger weighting on successfully extracted clinical entities
     if med_count == 0 and lab_count == 0:
         score -= 12.0
     else:
-        score += 6.0
+        score += 10.0 + min(15.0, (med_count + lab_count) * 2.5)
 
     if date_confidence:
         score += (date_confidence - 50.0) * 0.15

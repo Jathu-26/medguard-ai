@@ -9,30 +9,30 @@
     {
       "name": "visit1_prescription.txt",
       "status": "completed",
-      "confidence": 92.0,
+      "confidence": 98.0,
       "method": "plaintext"
     },
     {
       "name": "visit2_doctor_note.txt",
       "status": "completed",
-      "confidence": 92.0,
+      "confidence": 98.0,
       "method": "plaintext"
     },
     {
       "name": "visit3_lab_report.txt",
       "status": "completed",
-      "confidence": 92.0,
+      "confidence": 98.0,
       "method": "plaintext"
     },
     {
       "name": "visit4_discharge.txt",
       "status": "completed",
-      "confidence": 92.0,
+      "confidence": 98.0,
       "method": "plaintext"
     }
   ],
-  "medications_count": 13,
-  "lab_results_count": 10,
+  "medications_count": 26,
+  "lab_results_count": 20,
   "lab_trends_count": 6,
   "alerts_count": 12,
   "alerts": [
@@ -42,9 +42,9 @@
       "risk_level": "Medium",
       "explanation": "The medication 'Metformin' appears more than once across the uploaded records. This may indicate the same medicine was prescribed by multiple providers. This should be reviewed by a doctor or pharmacist.",
       "source_documents": [
-        "visit1_prescription.txt",
-        "visit2_doctor_note.txt",
-        "visit4_discharge.txt"
+        "Laboratory report (2024-04-05) [visit2_doctor_note.txt]",
+        "Laboratory report (2024-06-15) [visit4_discharge.txt]",
+        "Prescription (2024-03-10) [visit1_prescription.txt]"
       ],
       "page_numbers": [
         1
@@ -58,8 +58,8 @@
       "risk_level": "High",
       "explanation": "Potential interaction detected between Aspirin and Warfarin. Both warfarin and aspirin affect blood clotting. Combined use may increase the risk of bleeding. This should be reviewed by a doctor or pharmacist.",
       "source_documents": [
-        "visit1_prescription.txt",
-        "visit4_discharge.txt"
+        "Laboratory report (2024-06-15) [visit4_discharge.txt]",
+        "Prescription (2024-03-10) [visit1_prescription.txt]"
       ],
       "page_numbers": [
         1
@@ -73,7 +73,7 @@
       "risk_level": "High",
       "explanation": "Potential interaction detected between Warfarin and Aspirin. Both warfarin and aspirin affect blood clotting. Combined use may increase the risk of bleeding. This should be reviewed by a doctor or pharmacist.",
       "source_documents": [
-        "visit4_discharge.txt"
+        "Laboratory report (2024-06-15) [visit4_discharge.txt]"
       ],
       "page_numbers": [
         1
@@ -87,9 +87,9 @@
       "risk_level": "High",
       "explanation": "Different dosages were recorded for 'Metformin' across documents. Available records may be incomplete.",
       "source_documents": [
-        "visit1_prescription.txt",
-        "visit2_doctor_note.txt",
-        "visit4_discharge.txt"
+        "Laboratory report (2024-04-05) [visit2_doctor_note.txt]",
+        "Laboratory report (2024-06-15) [visit4_discharge.txt]",
+        "Prescription (2024-03-10) [visit1_prescription.txt]"
       ],
       "page_numbers": [
         1
@@ -103,9 +103,9 @@
       "risk_level": "Medium",
       "explanation": "Different frequency instructions were recorded for 'Metformin'.",
       "source_documents": [
-        "visit1_prescription.txt",
-        "visit2_doctor_note.txt",
-        "visit4_discharge.txt"
+        "Laboratory report (2024-04-05) [visit2_doctor_note.txt]",
+        "Laboratory report (2024-06-15) [visit4_discharge.txt]",
+        "Prescription (2024-03-10) [visit1_prescription.txt]"
       ],
       "page_numbers": [
         1
@@ -119,7 +119,7 @@
       "risk_level": "Critical",
       "explanation": "A medication ('Penicillin') appears to match the recorded allergy to 'Penicillin'. This must be reviewed by a doctor.",
       "source_documents": [
-        "visit1_prescription.txt"
+        "Prescription (2024-03-10) [visit1_prescription.txt]"
       ],
       "page_numbers": [
         1
@@ -133,7 +133,7 @@
       "risk_level": "High",
       "explanation": "'Penicillin' belongs to a drug class (penicillin) related to the recorded allergy to 'Penicillin'. Cross-reactivity is possible and should be reviewed.",
       "source_documents": [
-        "visit1_prescription.txt"
+        "Prescription (2024-03-10) [visit1_prescription.txt]"
       ],
       "page_numbers": [
         1
@@ -147,8 +147,8 @@
       "risk_level": "High",
       "explanation": "'Amoxicillin' belongs to a drug class (penicillin) related to the recorded allergy to 'Penicillin'. Cross-reactivity is possible and should be reviewed.",
       "source_documents": [
-        "visit1_prescription.txt",
-        "visit2_doctor_note.txt"
+        "Laboratory report (2024-04-05) [visit2_doctor_note.txt]",
+        "Prescription (2024-03-10) [visit1_prescription.txt]"
       ],
       "page_numbers": [
         1
@@ -162,7 +162,7 @@
       "risk_level": "Low",
       "explanation": "No dosage was recorded for 'Penicillin'. The records may be incomplete.",
       "source_documents": [
-        "visit1_prescription.txt"
+        "Prescription (2024-03-10) [visit1_prescription.txt]"
       ],
       "page_numbers": [
         1
@@ -176,7 +176,7 @@
       "risk_level": "Low",
       "explanation": "No frequency was recorded for 'Penicillin'. The records may be incomplete.",
       "source_documents": [
-        "visit1_prescription.txt"
+        "Prescription (2024-03-10) [visit1_prescription.txt]"
       ],
       "page_numbers": [
         1
@@ -190,7 +190,7 @@
       "risk_level": "Low",
       "explanation": "No frequency was recorded for 'Lisinopril'. The records may be incomplete.",
       "source_documents": [
-        "visit2_doctor_note.txt"
+        "Laboratory report (2024-04-05) [visit2_doctor_note.txt]"
       ],
       "page_numbers": [
         1
@@ -204,7 +204,7 @@
       "risk_level": "Low",
       "explanation": "No frequency was recorded for 'Aspirin'. The records may be incomplete.",
       "source_documents": [
-        "visit2_doctor_note.txt"
+        "Laboratory report (2024-04-05) [visit2_doctor_note.txt]"
       ],
       "page_numbers": [
         1
@@ -219,7 +219,10 @@
       "normalised_test_name": "Blood Glucose",
       "points": [
         "date='2024-04-05' value=152.0 text_value=None unit='mg/dL' reference_min=None reference_max=None status='High' source_document='visit2_doctor_note.txt' confidence=95.0",
+        "date='2024-04-05' value=152.0 text_value=None unit='mg/dL' reference_min=None reference_max=None status='High' source_document='visit2_doctor_note.txt' confidence=95.0",
         "date='2024-05-20' value=168.0 text_value=None unit='mg/dL' reference_min=None reference_max=None status='High' source_document='visit3_lab_report.txt' confidence=95.0",
+        "date='2024-05-20' value=168.0 text_value=None unit='mg/dL' reference_min=None reference_max=None status='High' source_document='visit3_lab_report.txt' confidence=95.0",
+        "date='2024-06-15' value=175.0 text_value=None unit='mg/dL' reference_min=None reference_max=None status='High' source_document='visit4_discharge.txt' confidence=95.0",
         "date='2024-06-15' value=175.0 text_value=None unit='mg/dL' reference_min=None reference_max=None status='High' source_document='visit4_discharge.txt' confidence=95.0"
       ],
       "trend": "Increasing trend",
@@ -227,8 +230,11 @@
       "status": "High",
       "current_value": 175.0,
       "unit": "mg/dL",
-      "explanation": "Blood Glucose showed a increasing trend across 3 recorded values (from 152.0 to 175.0 mg/dL). This is not a diagnosis. Please discuss the result with a qualified clinician.",
+      "explanation": "Blood Glucose showed a increasing trend across 6 recorded values (from 152.0 to 175.0 mg/dL). This is not a diagnosis. Please discuss the result with a qualified clinician.",
       "statuses": [
+        "High",
+        "High",
+        "High",
         "High",
         "High",
         "High"
@@ -239,6 +245,8 @@
       "normalised_test_name": "HbA1c",
       "points": [
         "date='2024-04-05' value=7.4 text_value=None unit='%' reference_min=None reference_max=None status='Normal' source_document='visit2_doctor_note.txt' confidence=95.0",
+        "date='2024-04-05' value=7.4 text_value=None unit='%' reference_min=None reference_max=None status='Normal' source_document='visit2_doctor_note.txt' confidence=95.0",
+        "date='2024-05-20' value=7.8 text_value=None unit='%' reference_min=None reference_max=None status='Normal' source_document='visit3_lab_report.txt' confidence=95.0",
         "date='2024-05-20' value=7.8 text_value=None unit='%' reference_min=None reference_max=None status='Normal' source_document='visit3_lab_report.txt' confidence=95.0"
       ],
       "trend": "Increasing trend",
@@ -246,8 +254,10 @@
       "status": "Normal",
       "current_value": 7.8,
       "unit": "%",
-      "explanation": "HbA1c showed a increasing trend across 2 recorded values (from 7.4 to 7.8 %). This is not a diagnosis. Please discuss the result with a qualified clinician.",
+      "explanation": "HbA1c showed a increasing trend across 4 recorded values (from 7.4 to 7.8 %). This is not a diagnosis. Please discuss the result with a qualified clinician.",
       "statuses": [
+        "Normal",
+        "Normal",
         "Normal",
         "Normal"
       ]
@@ -257,6 +267,8 @@
       "normalised_test_name": "Creatinine",
       "points": [
         "date='2024-05-20' value=1.1 text_value=None unit='mg/dL' reference_min=None reference_max=None status='Normal' source_document='visit3_lab_report.txt' confidence=95.0",
+        "date='2024-05-20' value=1.1 text_value=None unit='mg/dL' reference_min=None reference_max=None status='Normal' source_document='visit3_lab_report.txt' confidence=95.0",
+        "date='2024-06-15' value=1.2 text_value=None unit='mg/dL' reference_min=None reference_max=None status='Normal' source_document='visit4_discharge.txt' confidence=95.0",
         "date='2024-06-15' value=1.2 text_value=None unit='mg/dL' reference_min=None reference_max=None status='Normal' source_document='visit4_discharge.txt' confidence=95.0"
       ],
       "trend": "Increasing trend",
@@ -264,8 +276,10 @@
       "status": "Normal",
       "current_value": 1.2,
       "unit": "mg/dL",
-      "explanation": "Creatinine showed a increasing trend across 2 recorded values (from 1.1 to 1.2 mg/dL). This is not a diagnosis. Please discuss the result with a qualified clinician.",
+      "explanation": "Creatinine showed a increasing trend across 4 recorded values (from 1.1 to 1.2 mg/dL). This is not a diagnosis. Please discuss the result with a qualified clinician.",
       "statuses": [
+        "Normal",
+        "Normal",
         "Normal",
         "Normal"
       ]
@@ -274,15 +288,17 @@
       "test_name": "Total Cholesterol",
       "normalised_test_name": "Total Cholesterol",
       "points": [
+        "date='2024-05-20' value=210.0 text_value=None unit='mg/dL' reference_min=None reference_max=None status='Normal' source_document='visit3_lab_report.txt' confidence=95.0",
         "date='2024-05-20' value=210.0 text_value=None unit='mg/dL' reference_min=None reference_max=None status='Normal' source_document='visit3_lab_report.txt' confidence=95.0"
       ],
-      "trend": "Insufficient data",
-      "trend_direction": "insufficient data",
+      "trend": "Stable trend",
+      "trend_direction": "stable",
       "status": "Normal",
       "current_value": 210.0,
       "unit": "mg/dL",
-      "explanation": "Insufficient data to determine a trend for Total Cholesterol. Additional laboratory results are needed.",
+      "explanation": "Total Cholesterol showed a stable trend across 2 recorded values (from 210.0 to 210.0 mg/dL). This is not a diagnosis. Please discuss the result with a qualified clinician.",
       "statuses": [
+        "Normal",
         "Normal"
       ]
     },
@@ -290,15 +306,17 @@
       "test_name": "Haemoglobin",
       "normalised_test_name": "Haemoglobin",
       "points": [
+        "date='2024-05-20' value=12.5 text_value=None unit='g/dL' reference_min=None reference_max=None status='Normal' source_document='visit3_lab_report.txt' confidence=95.0",
         "date='2024-05-20' value=12.5 text_value=None unit='g/dL' reference_min=None reference_max=None status='Normal' source_document='visit3_lab_report.txt' confidence=95.0"
       ],
-      "trend": "Insufficient data",
-      "trend_direction": "insufficient data",
+      "trend": "Stable trend",
+      "trend_direction": "stable",
       "status": "Normal",
       "current_value": 12.5,
       "unit": "g/dL",
-      "explanation": "Insufficient data to determine a trend for Haemoglobin. Additional laboratory results are needed.",
+      "explanation": "Haemoglobin showed a stable trend across 2 recorded values (from 12.5 to 12.5 g/dL). This is not a diagnosis. Please discuss the result with a qualified clinician.",
       "statuses": [
+        "Normal",
         "Normal"
       ]
     },
@@ -306,15 +324,17 @@
       "test_name": "White Blood Cell Count",
       "normalised_test_name": "White Blood Cell Count",
       "points": [
+        "date='2024-05-20' value=9.2 text_value=None unit='x10^9/L' reference_min=None reference_max=None status='Normal' source_document='visit3_lab_report.txt' confidence=95.0",
         "date='2024-05-20' value=9.2 text_value=None unit='x10^9/L' reference_min=None reference_max=None status='Normal' source_document='visit3_lab_report.txt' confidence=95.0"
       ],
-      "trend": "Insufficient data",
-      "trend_direction": "insufficient data",
+      "trend": "Stable trend",
+      "trend_direction": "stable",
       "status": "Normal",
       "current_value": 9.2,
       "unit": "x10^9/L",
-      "explanation": "Insufficient data to determine a trend for White Blood Cell Count. Additional laboratory results are needed.",
+      "explanation": "White Blood Cell Count showed a stable trend across 2 recorded values (from 9.2 to 9.2 x10^9/L). This is not a diagnosis. Please discuss the result with a qualified clinician.",
       "statuses": [
+        "Normal",
         "Normal"
       ]
     }
@@ -324,7 +344,7 @@
       "scenario": "Drug Interaction",
       "expected": "Detection of harmful drug-drug interactions (e.g. Warfarin + Ciprofloxacin / Aspirin).",
       "actual": "Identified 2 drug interaction alert(s): Potential drug interaction: Aspirin + Warfarin, Potential drug interaction: Warfarin + Aspirin",
-      "source_doc": "visit1_prescription.txt",
+      "source_doc": "Laboratory report (2024-06-15) [visit4_discharge.txt]",
       "page_number": 1,
       "confidence": 70.0,
       "risk_level": "High",
@@ -335,7 +355,7 @@
       "scenario": "Duplicate Prescription",
       "expected": "Detection of identical or brand/generic duplicate prescriptions across encounters.",
       "actual": "Identified 1 duplicate alert(s): Duplicate medication detected",
-      "source_doc": "visit1_prescription.txt",
+      "source_doc": "Laboratory report (2024-04-05) [visit2_doctor_note.txt]",
       "page_number": 1,
       "confidence": 78.0,
       "risk_level": "Medium",
@@ -346,7 +366,7 @@
       "scenario": "Dosage Conflict",
       "expected": "Detection of conflicting strengths or frequencies for the same medication.",
       "actual": "Identified 2 dosage conflict alert(s).",
-      "source_doc": "visit1_prescription.txt",
+      "source_doc": "Laboratory report (2024-04-05) [visit2_doctor_note.txt]",
       "page_number": 1,
       "confidence": 66.0,
       "risk_level": "High",
@@ -357,7 +377,7 @@
       "scenario": "Allergy Contradiction",
       "expected": "Detection of prescribed medication conflicting with documented allergy history (e.g. Penicillin vs Amoxicillin).",
       "actual": "Identified 3 allergy conflict alert(s): Allergy conflict: Penicillin vs Penicillin, Related drug-class allergy conflict: Penicillin, Related drug-class allergy conflict: Amoxicillin",
-      "source_doc": "visit1_prescription.txt",
+      "source_doc": "Prescription (2024-03-10) [visit1_prescription.txt]",
       "page_number": 1,
       "confidence": 74.0,
       "risk_level": "Critical",
@@ -367,7 +387,7 @@
     {
       "scenario": "Laboratory Trend",
       "expected": "Longitudinal tracking of blood biomarkers with trajectory categorization.",
-      "actual": "Tracked 6 biomarker series: Blood Glucose (Increasing trend), HbA1c (Increasing trend), Creatinine (Increasing trend), Total Cholesterol (Insufficient data), Haemoglobin (Insufficient data), White Blood Cell Count (Insufficient data)",
+      "actual": "Tracked 6 biomarker series: Blood Glucose (Increasing trend), HbA1c (Increasing trend), Creatinine (Increasing trend), Total Cholesterol (Stable trend), Haemoglobin (Stable trend), White Blood Cell Count (Stable trend)",
       "source_doc": "Laboratory reports",
       "page_number": 1,
       "confidence": 88.0,
@@ -413,12 +433,13 @@
     {
       "question": "Did two doctors prescribe the same medicine?",
       "answer": {
-        "answer": "Yes, the following medicines appear in more than one record: Amoxicillin, Aspirin, Lisinopril, Metformin, Penicillin, Warfarin.",
+        "answer": "Yes, the following medicines appear in more than one record: Amoxicillin, Aspirin, Atorvastatin, Lisinopril, Metformin, Penicillin, Warfarin.",
         "reasoning_summary": "Duplicate prescription detection compared medicine names across the uploaded documents.",
         "relevant_dates": [],
         "medications": [
           "Amoxicillin",
           "Aspirin",
+          "Atorvastatin",
           "Lisinopril",
           "Metformin",
           "Penicillin",
@@ -466,12 +487,12 @@
     {
       "question": "How has the patient's blood glucose or blood sugar trended over time?",
       "answer": {
-        "answer": "Blood glucose values found in the records: 175.0, 168.0, 152.0, 168, 175, 152 mg/dL. The most recent value is 152.0.",
+        "answer": "Blood glucose / sugar values found in the records: 175.0, 175.0, 168.0, 168.0, 168, 175, 152 mg/dL. The most recent value is 152.0 mg/dL.",
         "reasoning_summary": "The records show a stable blood glucose pattern over the uploaded visits.",
         "relevant_dates": [],
         "medications": [],
         "tests": [
-          "Blood Glucose"
+          "Blood Glucose / Sugar"
         ],
         "evidence": [
           {

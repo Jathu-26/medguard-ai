@@ -127,9 +127,19 @@ npm run test
 > This application provides AI-assisted document review and does not provide medical diagnosis, treatment, or professional medical advice. AI-generated findings may be incomplete or incorrect. Consult a qualified doctor or pharmacist before making any healthcare decision.
 
 > **Privacy & Demonstration Notice:**  
-> Designed with privacy-aware practices for demonstration purposes. Uploaded medical records may contain sensitive personal information. Use only authorized demonstration data. For high-risk or low-confidence results, professional review is strongly recommended.
+> Designed with privacy-aware practices for demonstration purposes. Uploaded medical records may contain sensitive personal information. Use only authorized demonstration data. For high-risk or low-confidence results, professional review is strongly recommend
+
+
+
+ed.
 
 ---
 
 ## 📄 License
 Released under the [MIT License](LICENSE).
+
+## YGC Final Round — Local Doctor Recommendation
+
+High-risk, critical, low-confidence and professional-review findings can open **Find Nearby Professional**. MedGuard resolves a deterministic specialty internally, asks for a location and availability preference, then searches real public OpenStreetMap data through Nominatim and Overpass. Results use progressive 5/10/25 km search, fallback specialties, and transparent relevance ranking based on specialty match, distance, available details, and contact data. No synthetic providers are displayed.
+
+Only the specialty, location/coordinates and search radius are sent to public directory services; patient identifiers, records, medicines, results and chat text never leave MedGuard. `NOMINATIM_BASE_URL` and `OVERPASS_API_URL` configure the external service endpoints. OpenStreetMap provider coverage and metadata vary by location, and some providers may not include specialty, phone, website, or opening-hours. The system has no live appointment schedules: availability is a preference that must be confirmed directly with a provider.

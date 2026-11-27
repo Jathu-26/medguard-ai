@@ -15,6 +15,8 @@ import {
   ProcessResponse,
   TimelineEvent,
   UploadResponse,
+  ProviderSearchResult,
+  SpecialtyMatch,
 } from "./types";
 
 const API_BASE_URL =
@@ -197,6 +199,16 @@ export const apiClient = {
 
   async getProcessingJob(jobId: string): Promise<ProcessingJob> {
     const { data } = await api.get<ProcessingJob>(`/api/processing/${jobId}`);
+    return data;
+  },
+
+  async matchSpecialty(payload: { patient_id?: string; alert_id?: string; alert_type?: string; alert_category?: string; medicines?: string[]; lab_category?: string; risk_level?: string; confidence?: number }): Promise<SpecialtyMatch> {
+    const { data } = await api.post<SpecialtyMatch>("/api/provider-recommendations/specialty", payload);
+    return data;
+  },
+
+  async searchProviders(payload: { specialty: string; fallback_specialty?: string; location: string; availability_preference: string; radius_km?: number }): Promise<ProviderSearchResult> {
+    const { data } = await api.post<ProviderSearchResult>("/api/provider-recommendations/search", payload);
     return data;
   },
 };

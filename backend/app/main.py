@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import analytics, chat, demo, documents, patients
+from app.api import analytics, chat, demo, documents, patients, provider_recommendations
 from app.core.config import get_settings
 from app.database import init_db
 
@@ -61,3 +61,4 @@ app.include_router(documents.router)
 app.include_router(analytics.router)
 app.include_router(chat.router)
 app.include_router(demo.router)
+app.include_router(provider_recommendations.router)

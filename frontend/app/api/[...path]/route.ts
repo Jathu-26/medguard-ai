@@ -4,16 +4,11 @@ export const dynamic = "force-dynamic";
 
 async function proxyRequest(
   req: NextRequest,
-  context: { params: { path: string[] } } | { params: Promise<{ path: string[] }> }
+  context: { params: Promise<{ path: string[] }> }
 ) {
   let targetPath = "";
   try {
-    const rawParams = context && "params" in context ? context.params : null;
-    const resolved = rawParams
-      ? typeof (rawParams as any).then === "function"
-        ? await rawParams
-        : rawParams
-      : null;
+    const resolved = await context.params;
     if (resolved && Array.isArray(resolved.path)) {
       targetPath = resolved.path.join("/");
     }

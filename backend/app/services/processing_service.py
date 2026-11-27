@@ -322,6 +322,18 @@ def rerun_rules_for_patient(db: Session, patient_id: str) -> None:
         .filter(Allergy.patient_id == patient_id)
         .all()
     )
+
+    def _get_unique_doc_label(doc_id: str | None) -> str:
+        if not doc_id:
+            return ""
+        doc = db.get(MedicalDocument, doc_id)
+        if not doc:
+            return ""
+        # document_date is often a string from parse_date
+        date_str = str(doc.document_date)[:10] if doc.document_date else "Unknown Date"
+        classification = doc.classification or "Document"
+        return f"{classification} ({date_str}) [{doc.original_name}]"
+
     med_dicts = [
         {
             "name_as_written": m.name_as_written,
@@ -332,7 +344,7 @@ def rerun_rules_for_patient(db: Session, patient_id: str) -> None:
             "route": m.route,
             "status": m.status,
             "confidence": m.confidence,
-            "source_document": db.get(MedicalDocument, m.document_id).original_name if m.document_id else "",
+            "source_document": _get_unique_doc_label(m.document_id),
             "page_number": getattr(m, "page_number", 1) or 1,
         }
         for m in meds
@@ -342,7 +354,7 @@ def rerun_rules_for_patient(db: Session, patient_id: str) -> None:
             "substance": a.substance,
             "reaction": a.reaction,
             "severity": a.severity,
-            "source_document": db.get(MedicalDocument, a.document_id).original_name if a.document_id else "",
+            "source_document": _get_unique_doc_label(a.document_id),
             "page_number": getattr(a, "page_number", 1) or 1,
         }
         for a in allergies
