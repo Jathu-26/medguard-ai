@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { Patient } from "../types";
 import { apiClient } from "../api-client";
 import { useToast } from "./toast-context";
+import { useAuth } from "./auth-context";
 
 interface PatientContextType {
   patients: Patient[];
@@ -24,6 +25,7 @@ export function PatientProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isDemoLoading, setIsDemoLoading] = useState<boolean>(false);
   const { success, error } = useToast();
+  const { user } = useAuth();
 
   const setActivePatient = useCallback((patient: Patient | null) => {
     setActivePatientState(patient);
@@ -87,14 +89,14 @@ export function PatientProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let isMounted = true;
     refreshPatients().then((list) => {
-      if (isMounted && list.length === 0) {
+      if (isMounted && list.length === 0 && user?.role !== "clinical_reviewer") {
         loadDemo();
       }
     });
     return () => {
       isMounted = false;
     };
-  }, [refreshPatients, loadDemo]);
+  }, [refreshPatients, loadDemo, user?.role]);
 
   return (
     <PatientContext.Provider

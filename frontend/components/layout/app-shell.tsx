@@ -9,6 +9,8 @@ import { ToastProvider } from "../../lib/context/toast-context";
 import { PatientProvider } from "../../lib/context/patient-context";
 import { MEDICAL_DISCLAIMER } from "../../lib/utils";
 import { ShieldCheck, Info } from "lucide-react";
+import { AuthProvider, useAuth } from "../../lib/context/auth-context";
+import { LoginScreen } from "./login-screen";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,7 +23,14 @@ const queryClient = new QueryClient({
 });
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  return <AuthProvider><AuthenticatedShell>{children}</AuthenticatedShell></AuthProvider>;
+}
+
+function AuthenticatedShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, ready, logout } = useAuth();
+  if (!ready) return <div className="min-h-screen flex items-center justify-center">Loading session…</div>;
+  if (!user) return <LoginScreen />;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -50,6 +59,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {/* Main Content Area */}
               <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden">
                 <Header onOpenMobile={() => setMobileOpen(true)} />
+                <div className="px-4 pt-2 flex justify-end items-center gap-3 text-xs text-slate-500"><span>{user.email}</span><button onClick={logout} className="text-cyan-700 hover:underline">Sign out</button></div>
 
                 <main className="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
                   {children}

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { usePatient } from "../../lib/context/patient-context";
 import { useTheme } from "../../lib/context/theme-context";
+import { useAuth } from "../../lib/context/auth-context";
 import { cn } from "../../lib/utils";
 
 const NAV_ITEMS = [
@@ -42,6 +43,7 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
   const pathname = usePathname();
   const { activePatient, loadDemoPatient, isDemoLoading } = usePatient();
   const { isDark, setTheme, theme } = useTheme();
+  const { user } = useAuth();
 
   return (
     <aside className="flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-200/80 dark:border-slate-800/80 w-64 md:w-72 shrink-0 transition-colors duration-200 select-none">
@@ -105,7 +107,7 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
 
       {/* Navigation List */}
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
-        {NAV_ITEMS.map((item) => {
+        {[...NAV_ITEMS.filter((item) => user?.role !== "clinical_reviewer" || item.href !== "/upload"), ...(user?.role === "administrator" ? [{ name: "Administration", href: "/admin", icon: Users }] : [])].map((item) => {
           const Icon = item.icon;
           const isActive =
             pathname === item.href ||
@@ -138,7 +140,7 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
       {/* Bottom Footer Actions */}
       <div className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2">
         {/* Seed Demo Button */}
-        <button
+        {user?.role !== "clinical_reviewer" && <button
           type="button"
           onClick={() => loadDemoPatient()}
           disabled={isDemoLoading}
@@ -150,7 +152,7 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
             <Database className="w-3.5 h-3.5" />
           )}
           <span>{isDemoLoading ? "Loading Demo..." : "Load Demo Patient"}</span>
-        </button>
+        </button>}
 
         {/* Theme Toggle & Status */}
         <div className="flex items-center justify-between px-2 pt-1">

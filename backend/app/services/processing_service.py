@@ -6,12 +6,14 @@ rule-engine checks, and persistence of all extracted entities.
 from __future__ import annotations
 
 import json
+import hashlib
 import logging
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from app.ai.provider import get_provider
+from app.core.storage import readable_path
 from app.document_processing.classifier import classify_document, compute_confidence
 from app.document_processing.extractor import extract_text
 from app.medical_rules.engine import run_all_checks
@@ -30,6 +32,9 @@ from app.models import (
     MedicalVisit,
     Medication,
     SafetyAlert,
+    DocumentChunk,
+    Prescription,
+    ClinicalNote,
 )
 from app.schemas.medical import StructuredExtraction
 
@@ -86,7 +91,8 @@ def process_document(
 
         # 1. Extract text
         update_stage("Extracting text", 25.0)
-        pages, method, ocr_used = extract_text(stored, doc.mime_type)
+        with readable_path(stored, doc.original_name) as processing_path:
+            pages, method, ocr_used = extract_text(processing_path, doc.mime_type)
         text = "\n".join(pages).strip()
         doc.text_extraction_method = method
         doc.ocr_used = ocr_used
@@ -157,7 +163,10 @@ def process_document(
 
         # 6. Persist structured entities with accurate page tracking
         update_stage("Persisting entities & cross-referencing", 85.0)
+        _clear_existing_entities(db, doc.id)
         persist_extraction(db, doc, extraction, pages)
+        from app.services.chat_service import index_document_chunks
+        index_document_chunks(db, doc, pages)
 
         if run_rules:
             update_stage("Checking medication risks & lab trends", 92.0)
@@ -193,6 +202,13 @@ def friendly_error(exc: Exception) -> str:
     if "api" in msg or "openai" in msg or "network" in msg:
         return "The AI service is unavailable. Please try again later."
     return "Processing failed. Please try again or upload a clearer document."
+
+
+def _clear_existing_entities(db: Session, document_id: str) -> None:
+    """Remove an earlier extraction before retrying the same document."""
+    for model in (Prescription, Medication, LabResult, Allergy, DiagnosisMention, ClinicalNote, MedicalVisit, DocumentChunk):
+        db.query(model).filter(model.document_id == document_id).delete(synchronize_session=False)
+    db.flush()
 
 
 def persist_extraction(
@@ -309,8 +325,16 @@ def persist_extraction(
 
 
 def rerun_rules_for_patient(db: Session, patient_id: str) -> None:
-    """Clear and regenerate safety alerts for a patient with authentic page references."""
-    db.query(SafetyAlert).filter(SafetyAlert.patient_id == patient_id).delete()
+    """Reconcile findings while retaining alert identity and review history."""
+    old_alerts = db.query(SafetyAlert).filter(SafetyAlert.patient_id == patient_id).all()
+    def fingerprint(title, category, medications, documents):
+        payload = json.dumps([title, category, sorted(medications), sorted(documents)], sort_keys=True)
+        return hashlib.sha256(payload.encode()).hexdigest()
+    by_fingerprint = {}
+    for old in old_alerts:
+        old.fingerprint = old.fingerprint or fingerprint(old.title, old.category, json.loads(old.medications_involved or "[]"), json.loads(old.source_documents or "[]"))
+        old.active = False
+        by_fingerprint[old.fingerprint] = old
 
     meds = (
         db.query(Medication)
@@ -362,21 +386,25 @@ def rerun_rules_for_patient(db: Session, patient_id: str) -> None:
 
     alerts = run_all_checks(med_dicts, allergy_dicts)
     for a in alerts:
-        db.add(
-            SafetyAlert(
-                patient_id=patient_id,
-                title=a["title"],
-                category=a["category"],
-                risk_level=a["risk_level"],
-                medications_involved=json.dumps(a.get("medications_involved", [])),
-                relevant_dates=json.dumps(a.get("relevant_dates", [])),
-                explanation=a.get("explanation"),
-                evidence=json.dumps(a.get("evidence", [])),
-                source_documents=json.dumps(a.get("source_documents", [])),
-                page_numbers=json.dumps(a.get("page_numbers", [])),
-                confidence=a.get("confidence", 0.0),
-                recommended_action=a.get("recommended_action"),
-            )
-        )
+        fp = fingerprint(a["title"], a["category"], a.get("medications_involved", []), a.get("source_documents", []))
+        row = by_fingerprint.get(fp)
+        if row is None:
+            row = SafetyAlert(patient_id=patient_id, fingerprint=fp, review_status="pending_review")
+            db.add(row)
+        row.active = True
+        row.title = a["title"]
+        row.category = a["category"]
+        row.risk_level = a["risk_level"]
+        row.medications_involved = json.dumps(a.get("medications_involved", []))
+        row.relevant_dates = json.dumps(a.get("relevant_dates", []))
+        row.explanation = a.get("explanation")
+        row.evidence = json.dumps(a.get("evidence", []))
+        row.source_documents = json.dumps(a.get("source_documents", []))
+        row.page_numbers = json.dumps(a.get("page_numbers", []))
+        row.confidence = a.get("confidence", 0.0)
+        row.recommended_action = a.get("recommended_action")
+        row.rule_id = "unverified." + a["category"].lower().replace(" ", "_")
+        row.rule_version = "1"
+        row.rule_verification = "unverified"
     db.commit()
 

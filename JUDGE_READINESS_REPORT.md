@@ -1,5 +1,7 @@
 # MedGuard AI • Official YGC Judging Panel Readiness Report
 
+> Historical competition report. Current system status is in [SYSTEM_IMPROVEMENT_REPORT.md](SYSTEM_IMPROVEMENT_REPORT.md).
+
 **Competition:** YGC AI Competition 2026 – Round 1  
 **Project:** MedGuard AI – Medical Report and Prescription Cross-Checker  
 **Evaluation Role:** Senior Healthcare Software Architect & Competition Judging Panel  

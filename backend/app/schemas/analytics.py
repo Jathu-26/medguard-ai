@@ -32,6 +32,11 @@ class AlertOut(BaseModel):
     page_numbers: list[int] = Field(default_factory=list)
     confidence: float = 0.0
     recommended_action: str | None = None
+    review_status: str = "pending_review"
+    active: bool = True
+    rule_id: str | None = None
+    rule_version: str = "1"
+    rule_verification: str = "unverified"
 
 
 class TimelineEventOut(BaseModel):
@@ -91,3 +96,4 @@ class ChatAnswerOut(BaseModel):
     recommendation: str | None = None
     disclaimer: str | None = None
     missing_information: list[str] = Field(default_factory=list)
+    retrieval_method: str = "keyword"

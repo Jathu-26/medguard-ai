@@ -1,5 +1,6 @@
 """SQLAlchemy database models."""
 from app.models.base import Base
+from app.models.auth import User, RefreshToken, AuditLog, LoginAttempt
 from app.models.patient import Patient
 from app.models.document import (
     MedicalDocument,
@@ -7,6 +8,8 @@ from app.models.document import (
     ExtractedText,
     EvidenceReference,
     ProcessingJob,
+    DocumentChunk,
+    WorkerHeartbeat,
 )
 from app.models.medical import (
     MedicalVisit,
@@ -15,6 +18,7 @@ from app.models.medical import (
     Allergy,
     LabResult,
     SafetyAlert,
+    AlertReview,
     TimelineEvent,
     DiagnosisMention,
     ClinicalNote,

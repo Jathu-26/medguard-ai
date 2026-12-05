@@ -1,5 +1,7 @@
 # MedGuard AI • System Architecture & Engineering Design
 
+> Historical prototype architecture. Current security and deployment status: [SYSTEM_IMPROVEMENT_REPORT.md](SYSTEM_IMPROVEMENT_REPORT.md). The current AI implementations are an offline deterministic provider and a configured OpenAI provider; Gemini is not implemented.
+
 MedGuard AI is engineered as an enterprise-grade, privacy-centric medical document cross-checking platform designed to assist healthcare professionals in identifying medication conflicts, drug-drug interactions, duplicate therapies, allergy contraindications, and abnormal biomarker trends across unstructured health records.
 
 ---

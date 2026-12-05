@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from typing import List, Optional
 
-from sqlalchemy import Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
@@ -140,6 +140,12 @@ class SafetyAlert(Base, TimestampMixin):
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
     patient_id: Mapped[str] = mapped_column(ForeignKey("patients.id", ondelete="CASCADE"))
+    fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    review_status: Mapped[str] = mapped_column(String(24), default="pending_review")
+    rule_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    rule_version: Mapped[str] = mapped_column(String(20), default="1")
+    rule_verification: Mapped[str] = mapped_column(String(20), default="unverified")
     title: Mapped[str] = mapped_column(String, nullable=False)
     category: Mapped[str] = mapped_column(String, nullable=False)
     risk_level: Mapped[str] = mapped_column(String, nullable=False)
@@ -153,6 +159,16 @@ class SafetyAlert(Base, TimestampMixin):
     recommended_action: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     patient: Mapped["Patient"] = relationship(back_populates="alerts")
+
+
+class AlertReview(Base, TimestampMixin):
+    __tablename__ = "alert_reviews"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
+    patient_id: Mapped[str] = mapped_column(ForeignKey("patients.id", ondelete="CASCADE"), index=True)
+    alert_id: Mapped[str] = mapped_column(ForeignKey("safety_alerts.id", ondelete="CASCADE"), index=True)
+    reviewer_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    status: Mapped[str] = mapped_column(String(24))
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class DiagnosisMention(Base, TimestampMixin):

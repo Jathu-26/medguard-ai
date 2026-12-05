@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   backend:
     build:
@@ -15,16 +13,51 @@ services:
       - AI_MODEL=${AI_MODEL:-gpt-4o-mini}
       - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
       - DATABASE_URL=sqlite:///./data/medguard.db
+      - AUTH_SECRET=${AUTH_SECRET:?Set AUTH_SECRET in your environment or .env}
+      - AUTH_COOKIE_SECURE=${AUTH_COOKIE_SECURE:-false}
+      - STORAGE_ENCRYPTION_KEY=${STORAGE_ENCRYPTION_KEY:-}
+      - PROCESSING_TMP_DIR=/run/medguard-tmp
+      - MALWARE_SCAN_COMMAND=${MALWARE_SCAN_COMMAND:-}
+      - SEMANTIC_RETRIEVAL_ENABLED=${SEMANTIC_RETRIEVAL_ENABLED:-false}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
       - UPLOAD_DIR=/app/uploads
     volumes:
       - backend-uploads:/app/uploads
       - backend-data:/app/data
+    tmpfs:
+      - /run/medguard-tmp:mode=0700,uid=10001,gid=10001
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/ready"]
       interval: 15s
       timeout: 5s
       retries: 3
       start_period: 5s
+    restart: unless-stopped
+    networks:
+      - medguard-network
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["python", "-m", "app.worker"]
+    environment:
+      - DATABASE_URL=sqlite:///./data/medguard.db
+      - AUTH_SECRET=${AUTH_SECRET:?Set AUTH_SECRET in your environment or .env}
+      - STORAGE_ENCRYPTION_KEY=${STORAGE_ENCRYPTION_KEY:-}
+      - PROCESSING_TMP_DIR=/run/medguard-tmp
+      - SEMANTIC_RETRIEVAL_ENABLED=${SEMANTIC_RETRIEVAL_ENABLED:-false}
+      - UPLOAD_DIR=/app/uploads
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - AI_MODEL=${AI_MODEL:-gpt-4o-mini}
+    volumes:
+      - backend-uploads:/app/uploads
+      - backend-data:/app/data
+    tmpfs:
+      - /run/medguard-tmp:mode=0700,uid=10001,gid=10001
+    depends_on:
+      backend:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - medguard-network
@@ -37,6 +70,7 @@ services:
     ports:
       - "3000:3000"
     environment:
+      - INTERNAL_API_URL=http://backend:8000
       - NEXT_PUBLIC_API_URL=http://localhost:8000
       - NODE_ENV=production
     depends_on:

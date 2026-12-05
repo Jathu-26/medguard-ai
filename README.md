@@ -1,6 +1,8 @@
-# MedGuard AI • Intelligent Clinical Document Cross-Checking Platform
+# MedGuard AI — Clinical Document Review Prototype
 
-> **MedGuard AI** is an enterprise healthcare decision support platform engineered to cross-check unstructured medical records, detect dangerous drug interactions, identify duplicate therapies, flag allergy contraindications, and track longitudinal biomarkers across multiple hospital visits and prescriptions.
+> **Status (27 November 2026): Development Ready.** Authentication and patient ownership checks are implemented, but clinical validation, durable processing, formal migrations, production infrastructure, and regulatory assessment remain incomplete. See [SYSTEM_IMPROVEMENT_REPORT.md](SYSTEM_IMPROVEMENT_REPORT.md) and [IMPLEMENTATION_PROGRESS.md](IMPLEMENTATION_PROGRESS.md). Use synthetic data only.
+
+> **MedGuard AI** is a clinical document review prototype that cross-checks uploaded records and surfaces potential medication and laboratory findings for human review.
 
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=flat&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![Next.js](https://img.shields.io/badge/Next.js-14.2+-black?style=flat&logo=next.js&logoColor=white)](https://nextjs.org)
@@ -45,8 +47,10 @@
 git clone https://github.com/Jathu-26/my-react-app.git MedGuard-AI
 cd MedGuard-AI
 
+# Copy .env.example to .env and replace AUTH_SECRET with a random 32+ character value.
+cp .env.example .env
 # Launch multi-container stack
-docker-compose up -d --build
+docker compose up -d --build
 ```
 - Open **`http://localhost:3000`** in your browser.
 - Backend API Docs available at **`http://localhost:8000/docs`**.
@@ -65,6 +69,7 @@ python -m venv venv
 source venv/bin/activate
 
 pip install -r requirements.txt
+# Set AUTH_SECRET to a random value of at least 32 characters in backend/.env.
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
@@ -75,6 +80,8 @@ npm install --legacy-peer-deps
 npm run dev
 ```
 Open **`http://localhost:3000`**.
+
+Create an account in the sign-in screen. Accounts can see only their own new patients and documents. Existing records created before ownership was added require an administrator account; from `backend/`, run `python manage_admin.py admin@example.org` and enter a password. Administrator creation requires `AUTH_SECRET` to be configured.
 
 ---
 

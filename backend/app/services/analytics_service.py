@@ -25,7 +25,7 @@ def get_overview(db: Session, patient_id: str) -> OverviewOut:
     meds = db.query(Medication).filter(Medication.patient_id == patient_id).all()
     allergies = db.query(Allergy).filter(Allergy.patient_id == patient_id).all()
     labs = db.query(LabResult).filter(LabResult.patient_id == patient_id).all()
-    alerts = db.query(SafetyAlert).filter(SafetyAlert.patient_id == patient_id).all()
+    alerts = db.query(SafetyAlert).filter(SafetyAlert.patient_id == patient_id, SafetyAlert.active.is_(True)).all()
 
     active_meds = [m for m in meds if (m.status or "").lower() in {"", "active", "current", "ongoing", "continue"}]
     abnormal = [l for l in labs if l.status in {"High", "Critical", "Low"}]
@@ -50,13 +50,15 @@ def get_overview(db: Session, patient_id: str) -> OverviewOut:
     )
 
 
-def get_alerts(db: Session, patient_id: str) -> list[AlertOut]:
+def get_alerts(db: Session, patient_id: str, include_archived: bool = False) -> list[AlertOut]:
     alerts = (
         db.query(SafetyAlert)
         .filter(SafetyAlert.patient_id == patient_id)
         .order_by(SafetyAlert.created_at.desc())
         .all()
     )
+    if not include_archived:
+        alerts = [a for a in alerts if a.active]
     result = []
     for a in alerts:
         result.append(
@@ -73,6 +75,11 @@ def get_alerts(db: Session, patient_id: str) -> list[AlertOut]:
                 page_numbers=json.loads(a.page_numbers or "[]"),
                 confidence=a.confidence,
                 recommended_action=a.recommended_action,
+                review_status=a.review_status,
+                active=a.active,
+                rule_id=a.rule_id,
+                rule_version=a.rule_version,
+                rule_verification=a.rule_verification,
             )
         )
     return result

@@ -31,11 +31,7 @@ def _build_engine():
             logger.info("Successfully connected to PostgreSQL database.")
             return pg_engine
         except Exception as exc:
-            logger.warning("PostgreSQL connection failed (%s). Falling back to SQLite.", exc)
-            return create_engine(
-                sqlite_url,
-                connect_args={"check_same_thread": False},
-            )
+            raise RuntimeError("Configured PostgreSQL database is unavailable") from exc
 
     return create_engine(
         db_url or sqlite_url,
@@ -70,32 +66,12 @@ def get_db():
 
 
 def init_db() -> None:
-    """Create all tables with full SQLite fallback guarantee."""
-    global engine, SessionLocal
-    from app import models  # noqa: F401 (register all models)
+    """Apply versioned migrations without changing database targets."""
+    from alembic import command
+    from alembic.config import Config
+    from pathlib import Path
 
-    try:
-        Base.metadata.create_all(bind=engine)
-        logger.info("Database tables initialized successfully.")
-    except Exception as exc:
-        logger.warning("Base.metadata.create_all failed on primary engine: %s. Re-binding to SQLite...", exc)
-        engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
-        SessionLocal.configure(bind=engine)
-        Base.metadata.create_all(bind=engine)
-        logger.info("Database tables initialized on SQLite fallback.")
-
-    # Lightweight SQLite migration for newly added columns
-    tables_to_check = [
-        ("allergies", "page_number", "INTEGER DEFAULT 1"),
-        ("medications", "page_number", "INTEGER DEFAULT 1"),
-        ("prescriptions", "page_number", "INTEGER DEFAULT 1"),
-        ("lab_results", "page_number", "INTEGER DEFAULT 1"),
-        ("diagnosis_mentions", "page_number", "INTEGER DEFAULT 1"),
-        ("clinical_notes", "page_number", "INTEGER DEFAULT 1"),
-    ]
-    for table, col, col_type in tables_to_check:
-        try:
-            with engine.begin() as conn:
-                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {col_type}"))
-        except Exception:
-            pass
+    root = Path(__file__).resolve().parent.parent
+    config = Config(str(root / "alembic.ini"))
+    config.set_main_option("script_location", str(root / "migrations"))
+    command.upgrade(config, "head")

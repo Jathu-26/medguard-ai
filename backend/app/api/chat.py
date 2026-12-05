@@ -1,7 +1,9 @@
 """Cross-document chat endpoints."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, HTTPException
+from app.core.auth import audit, current_user
+from app.models.auth import User
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -14,9 +16,13 @@ router = APIRouter(prefix="/api/patients", tags=["chat"])
 
 
 @router.post("/{patient_id}/chat", response_model=ChatAnswerOut)
-def chat(patient_id: str, payload: ChatRequest, db: Session = Depends(get_db)):
+def chat(patient_id: str, payload: ChatRequest, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     patient_service.get_patient_or_404(db, patient_id)
-    answer, _session_id = answer_question(db, patient_id, payload.question, payload.session_id)
+    try:
+        answer, _session_id = answer_question(db, patient_id, payload.question, payload.session_id)
+    except RuntimeError as exc:
+        raise HTTPException(503, "AI provider is unavailable; no answer was generated") from exc
+    audit(db, request, "chat_question", user.id, "patient", patient_id)
     return answer
 
 

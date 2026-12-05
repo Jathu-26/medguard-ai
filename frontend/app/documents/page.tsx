@@ -42,6 +42,10 @@ export default function DocumentsPage() {
   const [selectedDoc, setSelectedDoc] = useState<Document | null>(null);
   const [inspectDoc, setInspectDoc] = useState<Document | null>(null);
   const [deletingDoc, setDeletingDoc] = useState<Document | null>(null);
+  async function downloadDocument(doc: Document) {
+    try { await apiClient.downloadDocument(doc.id, doc.original_name); }
+    catch { error("Download failed", "Could not download this document."); }
+  }
 
   const { data: documents = [], isLoading, refetch } = useQuery({
     queryKey: ["documents", activePatient?.id],
@@ -210,15 +214,14 @@ export default function DocumentsPage() {
                       <RotateCw className="w-3.5 h-3.5" />
                     </Button>
 
-                    <a
-                      href={apiClient.getDocumentFileUrl(doc.id)}
-                      target="_blank"
-                      rel="noreferrer"
+                    <button
+                      type="button"
+                      onClick={() => downloadDocument(doc)}
                       className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                      title="Open Raw File"
+                      title="Download original file"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                    </button>
 
                     <button
                       type="button"
@@ -284,16 +287,10 @@ export default function DocumentsPage() {
         </div>
 
         <DialogFooter>
-          <a
-            href={inspectDoc ? apiClient.getDocumentFileUrl(inspectDoc.id) : "#"}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Button variant="outline" size="sm" className="gap-1 text-xs">
+            <Button variant="outline" size="sm" className="gap-1 text-xs" onClick={() => inspectDoc && downloadDocument(inspectDoc)}>
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>Open Original File</span>
+              <span>Download Original File</span>
             </Button>
-          </a>
           <Button variant="default" size="sm" onClick={() => setInspectDoc(null)}>
             Close
           </Button>

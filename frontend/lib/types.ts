@@ -98,6 +98,11 @@ export interface Alert {
   confidence: number;
   recommended_action?: string | null;
   supporting_text?: string | null;
+  review_status?: string;
+  active?: boolean;
+  rule_id?: string | null;
+  rule_version?: string;
+  rule_verification?: string;
 }
 
 export interface TimelineEvent {
@@ -210,6 +215,7 @@ export interface ChatAnswer {
   recommendation?: string | null;
   disclaimer?: string | null;
   missing_information?: string[];
+  retrieval_method?: string;
 }
 
 export type ChatResponse = ChatAnswer;

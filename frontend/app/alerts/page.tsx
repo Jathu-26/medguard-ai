@@ -37,12 +37,30 @@ export default function SafetyAlertsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRisk, setSelectedRisk] = useState<string>("all");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [reviewReason, setReviewReason] = useState<Record<string, string>>({});
+  const [reviewStatus, setReviewStatus] = useState<Record<string, string>>({});
+  const [reviewError, setReviewError] = useState<string>("");
+  const [reviewBusy, setReviewBusy] = useState<string | null>(null);
+  const [history, setHistory] = useState<Record<string, Array<{ id: string; status: string; reason?: string; created_at: string }>>>({});
 
   const { data: alerts = [], isLoading, refetch } = useQuery({
     queryKey: ["alerts", activePatient?.id],
     queryFn: () => (activePatient ? apiClient.getAlerts(activePatient.id) : []),
     enabled: !!activePatient,
   });
+
+  async function submitReview(alertId: string) {
+    if (!activePatient) return;
+    setReviewBusy(alertId); setReviewError("");
+    try {
+      await apiClient.reviewAlert(activePatient.id, alertId, reviewStatus[alertId] || "reviewed", reviewReason[alertId]);
+      await refetch();
+      const rows = await apiClient.getAlertReviews(activePatient.id, alertId);
+      setHistory((prior) => ({ ...prior, [alertId]: rows }));
+    } catch (err: any) {
+      setReviewError(err?.response?.data?.detail || "Could not save review");
+    } finally { setReviewBusy(null); }
+  }
 
   if (!activePatient) {
     return (
@@ -252,6 +270,20 @@ export default function SafetyAlertsPage() {
                 </CardHeader>
 
                 <CardContent className="p-5 pt-0 space-y-3">
+                  <div className="text-xs text-slate-600 dark:text-slate-300">
+                    Review: <strong>{alert.review_status || "pending_review"}</strong> · Rule: {alert.rule_id || "unverified"} v{alert.rule_version || "1"} ({alert.rule_verification || "unverified"})
+                  </div>
+                  {alert.id && <div className="flex flex-wrap items-end gap-2">
+                    <label className="text-xs">Review decision<select aria-label={`Review decision for ${alert.title}`} value={reviewStatus[alert.id] || "reviewed"} onChange={(event) => setReviewStatus((prior) => ({ ...prior, [alert.id!]: event.target.value }))} className="block rounded border bg-white p-2 text-slate-900">
+                      <option value="reviewed">Reviewed</option><option value="confirmed">Confirmed</option><option value="dismissed">Dismissed</option><option value="escalated">Escalated</option>
+                    </select></label>
+                    <label className="text-xs flex-1 min-w-40">Reason<input value={reviewReason[alert.id] || ""} onChange={(event) => setReviewReason((prior) => ({ ...prior, [alert.id!]: event.target.value }))} className="block w-full rounded border p-2 text-slate-900" placeholder="Required when dismissing high risk" /></label>
+                    <Button size="sm" disabled={reviewBusy === alert.id} onClick={() => submitReview(alert.id!)}>Save review</Button>
+                    <button type="button" className="text-xs text-cyan-700 underline" onClick={async () => { const rows = await apiClient.getAlertReviews(activePatient.id, alert.id!); setHistory((prior) => ({ ...prior, [alert.id!]: rows })); }}>History</button>
+                  </div>}
+                  {reviewError && <p role="alert" className="text-xs text-red-700">{reviewError}</p>}
+                  {alert.id && history[alert.id]?.map((entry) => <p key={entry.id} className="text-xs text-slate-500">{entry.status} · {new Date(entry.created_at).toLocaleString()} {entry.reason ? `· ${entry.reason}` : ""}</p>)}
+                  {!!alert.evidence?.length && <div className="text-xs text-slate-600 dark:text-slate-300">Evidence: {alert.evidence.join("; ")}</div>}
                   {/* Detailed Clinical Explanation */}
                   <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1">
                     <span className="font-semibold text-slate-900 dark:text-slate-100 block">
@@ -292,7 +324,7 @@ export default function SafetyAlertsPage() {
           <p className="text-xs text-slate-500">
             {searchQuery
               ? `No alerts match "${searchQuery}".`
-              : "The medical rule engine has verified all documents without finding drug-drug or allergen conflicts."}
+              : "No active alerts are available for these records. Automated review may miss findings."}
           </p>
         </div>
       )}

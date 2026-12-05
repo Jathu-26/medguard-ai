@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import logging
 import re
 import uuid
 from collections import defaultdict
@@ -11,12 +12,14 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.ai.provider import get_provider
+from app.core.config import get_settings
 from app.models import (
     Allergy,
     ChatMessage,
     ChatSession,
     DiagnosisMention,
     DocumentPage,
+    DocumentChunk,
     LabResult,
     MedicalDocument,
     MedicalVisit,
@@ -24,6 +27,48 @@ from app.models import (
     SafetyAlert,
 )
 from app.schemas.analytics import ChatAnswerOut
+
+logger = logging.getLogger(__name__)
+
+
+def _embeddings(texts: list[str]) -> list[list[float]]:
+    from openai import OpenAI
+    settings = get_settings()
+    client = OpenAI(api_key=settings.openai_api_key, timeout=20.0, max_retries=2)
+    response = client.embeddings.create(model=settings.embedding_model, input=texts)
+    return [item.embedding for item in sorted(response.data, key=lambda item: item.index)]
+
+
+def index_document_chunks(db: Session, doc: MedicalDocument, pages: list[str]) -> None:
+    db.query(DocumentChunk).filter(DocumentChunk.document_id == doc.id).delete(synchronize_session=False)
+    chunks = [(number, chunk) for number, page in enumerate(pages, 1) for chunk in _chunk_document(page)]
+    embeddings = None
+    settings = get_settings()
+    if settings.semantic_retrieval_enabled and settings.openai_api_key and chunks:
+        try:
+            embeddings = []
+            for start in range(0, len(chunks), 32):
+                embeddings.extend(_embeddings([text for _, text in chunks[start:start + 32]]))
+            if len(embeddings) != len(chunks):
+                raise ValueError("Embedding count mismatch")
+            doc.semantic_status = "indexed"
+        except Exception as exc:
+            logger.warning("Semantic indexing unavailable for document %s (%s)", doc.id, type(exc).__name__)
+            embeddings = None
+            doc.semantic_status = "keyword_only"
+    else:
+        doc.semantic_status = "keyword_only"
+    for index, (page_number, chunk) in enumerate(chunks):
+        db.add(DocumentChunk(patient_id=doc.patient_id, document_id=doc.id, page_number=page_number,
+                             text=chunk, embedding=json.dumps(embeddings[index]) if embeddings else None))
+    db.commit()
+
+
+def _cosine(left: list[float], right: list[float]) -> float:
+    if len(left) != len(right):
+        return 0.0
+    denominator = math.sqrt(sum(x * x for x in left)) * math.sqrt(sum(x * x for x in right))
+    return sum(x * y for x, y in zip(left, right)) / denominator if denominator else 0.0
 
 
 def _chunk_document(text: str, size: int = 500, overlap: int = 100) -> list[str]:
@@ -85,6 +130,13 @@ def _hybrid_retrieve_chunks(db: Session, patient_id: str, question: str, top_k: 
 
     all_chunks = []
     for doc in docs:
+        stored_chunks = db.query(DocumentChunk).filter(DocumentChunk.patient_id == patient_id, DocumentChunk.document_id == doc.id).order_by(DocumentChunk.page_number).all()
+        if stored_chunks:
+            for chunk in stored_chunks:
+                all_chunks.append({"text": chunk.text, "document_id": doc.id, "document": doc.original_name,
+                                   "document_date": str(doc.document_date or ""), "doc_type": doc.classification or "Document",
+                                   "page": chunk.page_number, "embedding": chunk.embedding})
+            continue
         pages = (
             db.query(DocumentPage)
             .filter(DocumentPage.document_id == doc.id)
@@ -106,10 +158,18 @@ def _hybrid_retrieve_chunks(db: Session, patient_id: str, question: str, top_k: 
 
     if not all_chunks:
         return []
+    if len(all_chunks) <= top_k and not get_settings().semantic_retrieval_enabled:
+        return [{**chunk, "retrieval_method": "keyword"} for chunk in all_chunks]
     if not question_terms:
         return all_chunks[:top_k]
 
     scored = []
+    question_embedding = None
+    if get_settings().semantic_retrieval_enabled and any(c.get("embedding") for c in all_chunks):
+        try:
+            question_embedding = _embeddings([question])[0]
+        except Exception as exc:
+            logger.warning("Semantic query unavailable; using keyword retrieval (%s)", type(exc).__name__)
     avg_len = sum(len(c["text"].split()) for c in all_chunks) / max(len(all_chunks), 1)
 
     for chunk in all_chunks:
@@ -131,8 +191,10 @@ def _hybrid_retrieve_chunks(db: Session, patient_id: str, question: str, top_k: 
         boost = 1.0 + (entity_overlap * 2.0)
 
         # Cross-document metadata context
-        total_score = bm25_score * boost
+        semantic_score = _cosine(question_embedding, json.loads(chunk["embedding"])) if question_embedding is not None and chunk.get("embedding") else 0.0
+        total_score = bm25_score * boost + max(0.0, semantic_score) * 3.0
         if total_score > 0:
+            chunk["retrieval_method"] = "hybrid" if question_embedding is not None else "keyword"
             scored.append((total_score, chunk))
 
     scored.sort(key=lambda x: x[0], reverse=True)
@@ -179,6 +241,22 @@ def answer_question(
     provider = get_provider()
     raw = provider.answer_question(question, context_blocks)
 
+    # Reject easily detectable unsupported numerical and named clinical claims.
+    # This is a conservative guard; it does not constitute clinical validation.
+    evidence_text = " ".join(c["text"].lower() for c in chunks)
+    answer_text = str(raw.get("answer", ""))
+    clinical_value = r"\b(\d+(?:\.\d+)?)\s*(mg/dl|mmol/l|mcg|mg|ml|g|%)"
+    numeric_claims = {(float(value), unit) for value, unit in re.findall(clinical_value, answer_text.lower())}
+    numeric_evidence = {(float(value), unit) for value, unit in re.findall(clinical_value, evidence_text)}
+    documented_meds = {str(value).lower().strip() for medication in db.query(Medication).filter(Medication.patient_id == patient_id).all()
+                       for value in (medication.name_as_written, medication.normalised_name, medication.generic_name) if value}
+    medication_claims = [str(item).lower().strip() for item in (raw.get("medications") or []) if isinstance(item, str)]
+    unsupported_medication = any(name and name not in evidence_text and name not in documented_meds for name in medication_claims)
+    if (not chunks or numeric_claims - numeric_evidence or unsupported_medication):
+        raw = {"answer": "The uploaded records do not contain enough reliable information to answer this question.",
+               "reasoning_summary": "The generated answer could not be fully supported by retrieved document excerpts.",
+               "confidence": 0.0, "missing_information": ["Verified source evidence"]}
+
     # 4. Build precise evidence citations with authentic page numbers
     evidence = []
     for c in chunks[:5]:
@@ -190,14 +268,7 @@ def answer_question(
             }
         )
 
-    # If raw provider already provided specific evidence entries, merge/use them
-    if raw.get("evidence") and isinstance(raw["evidence"], list):
-        parsed_ev = []
-        for e in raw["evidence"]:
-            if isinstance(e, dict) and e.get("snippet"):
-                parsed_ev.append(e)
-        if parsed_ev:
-            evidence = parsed_ev
+    # Citations are generated from retrieved document pages, never provider text.
 
     answer = ChatAnswerOut(
         answer=raw.get("answer", "The uploaded records do not contain enough reliable information to answer this question."),
@@ -216,6 +287,7 @@ def answer_question(
             "healthcare decision."
         ),
         missing_information=raw.get("missing_information", []),
+        retrieval_method=chunks[0].get("retrieval_method", "keyword") if chunks else "keyword",
     )
 
     # Persist messages

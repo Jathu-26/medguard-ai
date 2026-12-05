@@ -301,7 +301,7 @@ class OpenAIProvider(AIProvider):
         from openai import OpenAI
 
         settings = get_settings()
-        self.client = OpenAI(api_key=settings.openai_api_key)
+        self.client = OpenAI(api_key=settings.openai_api_key, timeout=30.0, max_retries=2)
         self.model = settings.ai_model
 
     def extract_structured(self, text: str, file_name: str) -> dict[str, Any]:
@@ -337,13 +337,13 @@ class OpenAIProvider(AIProvider):
             data = json.loads(raw)
             validated = StructuredExtraction.model_validate(data)
             return validated.model_dump()
-        except (json.JSONDecodeError, ValidationError, Exception) as first_err:
-            logger.warning("Primary extraction failed (%s). Attempting repair prompt retry...", first_err)
+        except Exception as first_err:
+            logger.warning("Primary extraction failed; attempting repair prompt retry (%s)", type(first_err).__name__)
 
         # 2. Repair retry attempt
         try:
             repair_prompt = (
-                f"Your previous JSON extraction failed validation with error: {str(first_err)}.\n"
+                "Your previous JSON extraction failed validation.\n"
                 f"Please fix and output ONLY a valid JSON object matching the StructuredExtraction schema:\n\n{text[:10000]}"
             )
             resp = self.client.chat.completions.create(
@@ -360,38 +360,8 @@ class OpenAIProvider(AIProvider):
             validated = StructuredExtraction.model_validate(data)
             return validated.model_dump()
         except Exception as retry_err:
-            logger.error("Repair prompt extraction also failed (%s). Falling back to safe partial salvage.", retry_err)
-            
-            # Safe partial salvage: try to extract valid sub-lists even if the root fails
-            salvaged_meds = []
-            salvaged_labs = []
-            try:
-                # If we have `raw` from the first attempt or repair attempt
-                if 'raw' in locals() and raw.strip():
-                    parsed = json.loads(raw)
-                    from app.schemas.medical import MedicationIn, LabResultIn
-                    if isinstance(parsed, dict):
-                        if isinstance(parsed.get("medications"), list):
-                            for m in parsed["medications"]:
-                                try:
-                                    salvaged_meds.append(MedicationIn.model_validate(m))
-                                except Exception:
-                                    pass
-                        if isinstance(parsed.get("lab_results"), list):
-                            for l in parsed["lab_results"]:
-                                try:
-                                    salvaged_labs.append(LabResultIn.model_validate(l))
-                                except Exception:
-                                    pass
-            except Exception as e:
-                logger.error("Total failure during partial salvage: %s", e)
-
-            safe_fallback = StructuredExtraction(
-                medications=salvaged_meds,
-                lab_results=salvaged_labs,
-                warnings=[f"Automated AI parsing encountered formatting issue: {str(retry_err)}. Partial salvage applied. Manual review advised."]
-            )
-            return safe_fallback.model_dump()
+            logger.error("Structured extraction failed after retry (%s)", type(retry_err).__name__)
+            raise RuntimeError("Configured AI provider failed structured extraction") from retry_err
 
     def answer_question(self, question: str, context_chunks: list[str]) -> dict[str, Any]:
         system = (
@@ -419,16 +389,8 @@ class OpenAIProvider(AIProvider):
             raw = resp.choices[0].message.content or "{}"
             return json.loads(raw)
         except Exception as exc:
-            logger.warning("OpenAI question answering failed: %s. Using safe refusal.", exc)
-            return {
-                "answer": "The uploaded records do not contain enough reliable information to answer this question.",
-                "reasoning_summary": "Query could not be verified against uploaded records.",
-                "evidence": [],
-                "confidence": 30.0,
-                "risk_level": "Low",
-                "recommendation": "Professional review strongly recommended.",
-                "disclaimer": "This application provides AI-assisted document review and does not provide medical diagnosis.",
-            }
+            logger.error("Configured AI chat provider failed (%s)", type(exc).__name__)
+            raise RuntimeError("Configured AI provider failed answering the question") from exc
 
 
 def get_provider() -> AIProvider:

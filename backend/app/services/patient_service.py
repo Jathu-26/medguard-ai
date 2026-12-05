@@ -11,9 +11,10 @@ from app.models import MedicalDocument, Patient
 from app.schemas.patient import PatientCreate, PatientOut
 
 
-def create_patient(db: Session, payload: PatientCreate) -> PatientOut:
+def create_patient(db: Session, payload: PatientCreate, owner_id: str | None = None) -> PatientOut:
     known = json.dumps(payload.allergies) if payload.allergies else None
     patient = Patient(
+        owner_id=owner_id,
         name=payload.name,
         date_of_birth=payload.date_of_birth,
         gender=payload.gender,
@@ -26,8 +27,11 @@ def create_patient(db: Session, payload: PatientCreate) -> PatientOut:
     return to_out(db, patient)
 
 
-def list_patients(db: Session) -> list[PatientOut]:
-    patients = db.query(Patient).order_by(Patient.created_at.desc()).all()
+def list_patients(db: Session, user=None) -> list[PatientOut]:
+    query = db.query(Patient)
+    if user is not None and user.role != "administrator":
+        query = query.filter(Patient.owner_id == user.id)
+    patients = query.order_by(Patient.created_at.desc()).all()
     return [to_out(db, p) for p in patients]
 
 

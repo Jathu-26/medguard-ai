@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 import os
+import io
+import subprocess
 from pathlib import Path
+from PIL import Image, UnidentifiedImageError
 
 from fastapi import HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.storage import seal, scan
 from app.core.security import (
     generate_storage_name,
     is_allowed_content_type,
@@ -43,7 +47,7 @@ def store_upload(file: UploadFile, patient_id: str) -> tuple[Path, str, str, int
 
     Returns (stored_path, storage_name, original_name, size_bytes).
     """
-    content = file.file.read()
+    content = file.file.read(settings.max_upload_bytes + 1)
     size = len(content)
     if size > settings.max_upload_bytes:
         raise HTTPException(
@@ -53,13 +57,40 @@ def store_upload(file: UploadFile, patient_id: str) -> tuple[Path, str, str, int
     if size == 0:
         raise HTTPException(status_code=400, detail="Empty file. Please upload a non-empty document.")
 
-    original = sanitize_filename(file.filename or "untitled")
     ext = Path(file.filename or "").suffix.lower()
+    if ext == ".pdf":
+        valid = content.startswith(b"%PDF-") and b"%%EOF" in content[-1024:]
+    elif ext in {".png", ".jpg", ".jpeg"}:
+        try:
+            with Image.open(io.BytesIO(content)) as image:
+                valid = image.format == ("PNG" if ext == ".png" else "JPEG")
+                image.verify()
+        except (UnidentifiedImageError, OSError, ValueError):
+            valid = False
+    else:
+        try:
+            decoded = content.decode("utf-8-sig")
+            valid = "\x00" not in decoded
+        except UnicodeDecodeError:
+            valid = False
+    if not valid:
+        raise HTTPException(status_code=400, detail="File content does not match a supported format")
+
+    try:
+        scan(content, ext)
+    except (ValueError, OSError, subprocess.SubprocessError, RuntimeError) as exc:
+        raise HTTPException(status_code=422, detail="Upload failed security scanning") from exc
+
+    original = sanitize_filename(file.filename or "untitled")
     storage_name = generate_storage_name(original, ext)
+    if settings.storage_encryption_key:
+        storage_name += ".enc"
     upload_dir = settings.upload_path / patient_id
     upload_dir.mkdir(parents=True, exist_ok=True)
     stored_path = safe_path(upload_dir, storage_name)
-    stored_path.write_bytes(content)
+    with stored_path.open("xb") as destination:
+        destination.write(seal(content))
+    os.chmod(stored_path, 0o600)
     return stored_path, storage_name, original, size
 
 

@@ -4,7 +4,8 @@ from __future__ import annotations
 import uuid
 from typing import List, Optional
 
-from sqlalchemy import Float, ForeignKey, Integer, String, Text
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
+from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
@@ -19,11 +20,25 @@ class ProcessingJob(Base, TimestampMixin):
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
     patient_id: Mapped[str] = mapped_column(ForeignKey("patients.id", ondelete="CASCADE"))
+    document_id: Mapped[str | None] = mapped_column(ForeignKey("medical_documents.id", ondelete="SET NULL"), nullable=True, index=True)
+    requested_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     status: Mapped[str] = mapped_column(String, default="queued")
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=3)
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    next_run_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    worker_id: Mapped[str | None] = mapped_column(String, nullable=True)
     current_stage: Mapped[str] = mapped_column(String, default="")
     overall_progress: Mapped[float] = mapped_column(Float, default=0.0)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     stages: Mapped[str] = mapped_column(Text, default="[]")  # JSON list of completed stages
+
+
+class WorkerHeartbeat(Base):
+    __tablename__ = "worker_heartbeats"
+    worker_id: Mapped[str] = mapped_column(String, primary_key=True)
+    last_seen: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    current_job_id: Mapped[str | None] = mapped_column(String, nullable=True)
 
 
 class MedicalDocument(Base, TimestampMixin):
@@ -46,6 +61,7 @@ class MedicalDocument(Base, TimestampMixin):
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     text_extraction_method: Mapped[str | None] = mapped_column(String, nullable=True)
     ocr_used: Mapped[bool] = mapped_column(default=False)
+    semantic_status: Mapped[str] = mapped_column(String(24), default="keyword_only")
 
     patient: Mapped["Patient"] = relationship(back_populates="documents")  # noqa: F821
     pages: Mapped[List["DocumentPage"]] = relationship(
@@ -76,6 +92,16 @@ class DocumentPage(Base, TimestampMixin):
     confidence: Mapped[float] = mapped_column(Float, default=0.0)
 
     document: Mapped["MedicalDocument"] = relationship(back_populates="pages")
+
+
+class DocumentChunk(Base):
+    __tablename__ = "document_chunks"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
+    patient_id: Mapped[str] = mapped_column(ForeignKey("patients.id", ondelete="CASCADE"), index=True)
+    document_id: Mapped[str] = mapped_column(ForeignKey("medical_documents.id", ondelete="CASCADE"), index=True)
+    page_number: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class ExtractedText(Base, TimestampMixin):

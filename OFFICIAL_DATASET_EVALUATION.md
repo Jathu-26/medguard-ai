@@ -1,5 +1,7 @@
 # MedGuard AI • Official Dataset Evaluation Report
 
+> Historical evaluation. Its figures were not rerun during the current improvement phase; see [SYSTEM_IMPROVEMENT_REPORT.md](SYSTEM_IMPROVEMENT_REPORT.md).
+
 This report documents the automated evaluation of the **MedGuard AI** clinical intelligence engine on the competition dataset.
 
 ---

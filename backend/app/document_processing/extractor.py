@@ -68,22 +68,8 @@ def _ocr_single_pass(image_bytes: bytes, engine: str, config: str = "") -> str:
         img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
         text = pytesseract.image_to_string(img, config=config)
         return text.strip()
-    except Exception as e:
-        logger.debug("pytesseract pass failed: %s", e)
-        pass
-
-    try:
-        import easyocr
-        import numpy as np
-        from PIL import Image
-
-        reader = easyocr.Reader(["en"], gpu=False, verbose=False)
-        img = Image.open(__import__("io").BytesIO(image_bytes)).convert("RGB")
-        arr = np.array(img)
-        result = reader.readtext(arr, detail=0, paragraph=True)
-        return "\n".join(result).strip()
     except Exception as exc:
-        logger.debug("easyocr pass failed: %s", exc)
+        logger.warning("Tesseract OCR unavailable or failed (%s)", type(exc).__name__)
         return ""
 
 

@@ -1,5 +1,7 @@
 # MedGuard AI • REST API Documentation
 
+> Authentication now applies to every clinical and provider route. Register or log in at `POST /api/auth/register` or `POST /api/auth/login` using an email and 12+ character password; send the returned access token as `Authorization: Bearer <token>`. `POST /api/auth/refresh` rotates an HTTP-only refresh cookie, `POST /api/auth/logout` revokes it, and `GET /api/auth/me` returns the current account. Existing examples below are historical and may omit the bearer header. See [SYSTEM_IMPROVEMENT_REPORT.md](SYSTEM_IMPROVEMENT_REPORT.md) for current limitations.
+
 MedGuard AI exposes a comprehensive RESTful API for electronic health record ingestion, optical character recognition (OCR), clinical rule evaluations, longitudinal biomarker analytics, and verifiable AI querying.
 
 **Base URL:** `http://localhost:8000/api`  

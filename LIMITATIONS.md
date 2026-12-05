@@ -1,5 +1,7 @@
 # MedGuard AI • Clinical Limitations & System Boundaries
 
+> Current status and remaining engineering work are tracked in [SYSTEM_IMPROVEMENT_REPORT.md](SYSTEM_IMPROVEMENT_REPORT.md) and [IMPLEMENTATION_PROGRESS.md](IMPLEMENTATION_PROGRESS.md).
+
 ## 1. Scope of Deterministic Clinical Rule Engine
 MedGuard AI combines high-accuracy multimodal AI information extraction with a **deterministic, explainable clinical rule engine**.
 

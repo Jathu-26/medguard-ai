@@ -1,7 +1,11 @@
 """Analytics endpoints: overview, timeline, medications, allergies, lab-trends, alerts."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+from app.core.auth import audit, current_user
+from app.models.auth import User
+from app.models.medical import SafetyAlert, AlertReview
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -84,6 +88,36 @@ def lab_trends(patient_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/{patient_id}/alerts", response_model=list[AlertOut])
-def alerts(patient_id: str, db: Session = Depends(get_db)):
+def alerts(patient_id: str, include_archived: bool = False, db: Session = Depends(get_db)):
     patient_service.get_patient_or_404(db, patient_id)
-    return get_alerts(db, patient_id)
+    return get_alerts(db, patient_id, include_archived)
+
+
+class ReviewRequest(BaseModel):
+    status: str
+    reason: str | None = Field(default=None, max_length=2000)
+
+
+@router.patch("/{patient_id}/alerts/{alert_id}/review")
+def review_alert(patient_id: str, alert_id: str, payload: ReviewRequest, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    alert = db.get(SafetyAlert, alert_id)
+    if alert is None or alert.patient_id != patient_id:
+        raise HTTPException(404, "Alert not found")
+    if payload.status not in {"reviewed", "confirmed", "dismissed", "escalated"}:
+        raise HTTPException(422, "Invalid review status")
+    if payload.status == "dismissed" and alert.risk_level.lower() in {"high", "critical"} and not (payload.reason or "").strip():
+        raise HTTPException(422, "A reason is required to dismiss a high-risk alert")
+    alert.review_status = payload.status
+    row = AlertReview(patient_id=patient_id, alert_id=alert_id, reviewer_id=user.id, status=payload.status, reason=payload.reason)
+    db.add(row)
+    audit(db, request, "alert_review", user.id, "alert", alert_id)
+    return {"id": row.id, "alert_id": alert_id, "status": row.status, "reason": row.reason}
+
+
+@router.get("/{patient_id}/alerts/{alert_id}/reviews")
+def alert_reviews(patient_id: str, alert_id: str, db: Session = Depends(get_db)):
+    alert = db.get(SafetyAlert, alert_id)
+    if alert is None or alert.patient_id != patient_id:
+        raise HTTPException(404, "Alert not found")
+    rows = db.query(AlertReview).filter(AlertReview.alert_id == alert_id).order_by(AlertReview.created_at).all()
+    return [{"id": row.id, "status": row.status, "reason": row.reason, "reviewer_id": row.reviewer_id, "created_at": row.created_at} for row in rows]

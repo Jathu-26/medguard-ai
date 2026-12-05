@@ -1,71 +1,30 @@
 import json
 from pathlib import Path
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, Request
+from app.core.auth import audit, current_user
+from app.models.auth import User
+from fastapi.responses import FileResponse, Response
+from app.core.storage import open_bytes
 from sqlalchemy.orm import Session
 
-from app.database import SessionLocal, get_db
+from app.database import get_db
 from app.models import DocumentPage, MedicalDocument, ProcessingJob
 from app.schemas.document import DocumentOut, ProcessingJobOut, ProcessResponse, UploadResponse
 from app.services import document_service, patient_service
 from app.services.analytics_service import build_timeline_events
-from app.services.processing_service import (
-    PROCESSING_STAGES,
-    process_document,
-    rerun_rules_for_patient,
-)
+from app.services.processing_service import rerun_rules_for_patient
+from app.services.job_service import enqueue
 
 router = APIRouter(prefix="/api", tags=["documents"])
-
-
-def _execute_processing_job(doc_id: str, job_id: str) -> None:
-    """Worker function to process document with real-time stage updates in background."""
-    db: Session = SessionLocal()
-    try:
-        doc = db.get(MedicalDocument, doc_id)
-        job = db.get(ProcessingJob, job_id)
-        if not doc or not job:
-            return
-
-        def stage_callback(stage_name: str, pct: float) -> None:
-            try:
-                job.current_stage = stage_name
-                job.overall_progress = round(pct, 1)
-                stages = json.loads(job.stages or "[]")
-                if stage_name not in stages:
-                    stages.append(stage_name)
-                    job.stages = json.dumps(stages)
-                db.commit()
-            except Exception:
-                pass
-
-        process_document(db, doc, run_rules=False, progress_callback=stage_callback)
-
-        if doc.processing_status != "completed":
-            job.status = "failed" if doc.processing_status == "failed" else "needs_review"
-            job.error_message = doc.error_message
-        else:
-            job.status = "completed"
-            job.overall_progress = 100.0
-
-        rerun_rules_for_patient(db, doc.patient_id)
-        build_timeline_events(db, doc.patient_id)
-        db.commit()
-    except Exception as exc:
-        job = db.get(ProcessingJob, job_id)
-        if job:
-            job.status = "failed"
-            job.error_message = str(exc)
-            db.commit()
-    finally:
-        db.close()
 
 
 @router.post("/patients/{patient_id}/documents", response_model=UploadResponse, status_code=201)
 async def upload_documents(
     patient_id: str,
+    request: Request,
     files: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
+    user: User = Depends(current_user),
 ):
     patient = patient_service.get_patient_or_404(db, patient_id)
     created = []
@@ -76,6 +35,7 @@ async def upload_documents(
             db, patient, stored_path, storage_name, original, file.content_type or "application/octet-stream", size
         )
         created.append(document_service.to_out(doc))
+        audit(db, request, "document_upload", user.id, "document", doc.id)
     return UploadResponse(documents=created)
 
 
@@ -97,10 +57,17 @@ def get_document(document_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/documents/{document_id}/file")
-def get_document_file(document_id: str, db: Session = Depends(get_db)):
+def get_document_file(document_id: str, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     doc = document_service.get_document_or_404(db, document_id)
     if not doc.stored_path or not Path(doc.stored_path).exists():
         raise HTTPException(status_code=404, detail="File not found on server")
+    audit(db, request, "document_download", user.id, "document", document_id)
+    if Path(doc.stored_path).suffix.lower() == ".enc":
+        try:
+            content = open_bytes(Path(doc.stored_path).read_bytes())
+        except (RuntimeError, ValueError) as exc:
+            raise HTTPException(503, "Document encryption key is unavailable") from exc
+        return Response(content=content, media_type=doc.mime_type or "application/octet-stream", headers={"Content-Disposition": f'attachment; filename="{doc.original_name}"'})
     return FileResponse(
         path=doc.stored_path,
         media_type=doc.mime_type or "application/octet-stream",
@@ -124,36 +91,27 @@ def get_document_pages(document_id: str, db: Session = Depends(get_db)):
 
 
 @router.delete("/documents/{document_id}", status_code=204)
-def delete_document(document_id: str, db: Session = Depends(get_db)):
+def delete_document(document_id: str, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     doc = document_service.get_document_or_404(db, document_id)
     patient_id = doc.patient_id
     document_service.delete_document(db, document_id)
     rerun_rules_for_patient(db, patient_id)
     build_timeline_events(db, patient_id)
+    audit(db, request, "document_delete", user.id, "document", document_id)
     return None
 
 
 @router.post("/documents/{document_id}/process", response_model=ProcessResponse)
 def process_document_endpoint(
     document_id: str,
-    background_tasks: BackgroundTasks,
+    request: Request,
     db: Session = Depends(get_db),
+    user: User = Depends(current_user),
 ):
     doc = document_service.get_document_or_404(db, document_id)
 
-    job = ProcessingJob(
-        patient_id=doc.patient_id,
-        status="processing",
-        current_stage="Reading document",
-        overall_progress=10.0,
-        stages=json.dumps(["Reading document"]),
-    )
-    db.add(job)
-    db.commit()
-    db.refresh(job)
-
-    # Launch actual background processing with live stage progression
-    background_tasks.add_task(_execute_processing_job, doc.id, job.id)
+    job = enqueue(db, doc, user.id)
+    audit(db, request, "document_process", user.id, "document", document_id)
 
     return ProcessResponse(job_id=job.id, status=job.status)
 
@@ -161,24 +119,14 @@ def process_document_endpoint(
 @router.post("/patients/{patient_id}/process-all", response_model=list[ProcessResponse])
 def process_all_patient_documents(
     patient_id: str,
-    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    user: User = Depends(current_user),
 ):
     patient_service.get_patient_or_404(db, patient_id)
     docs = db.query(MedicalDocument).filter(MedicalDocument.patient_id == patient_id).all()
     responses = []
     for doc in docs:
-        job = ProcessingJob(
-            patient_id=patient_id,
-            status="processing",
-            current_stage="Reading document",
-            overall_progress=10.0,
-            stages=json.dumps(["Reading document"]),
-        )
-        db.add(job)
-        db.commit()
-        db.refresh(job)
-        background_tasks.add_task(_execute_processing_job, doc.id, job.id)
+        job = enqueue(db, doc, user.id)
         responses.append(ProcessResponse(job_id=job.id, status=job.status))
     return responses
 

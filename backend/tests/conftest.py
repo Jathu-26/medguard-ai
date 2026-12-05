@@ -1,6 +1,7 @@
 import sys
 import os
 import pytest
+os.environ.setdefault("AUTH_SECRET", "test-secret-that-is-long-enough-for-auth")
 
 # Ensure backend root is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -41,5 +42,8 @@ def client(db_session):
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
+        registered = test_client.post("/api/auth/register", json={"email": "test@example.invalid", "password": "Strong test password 123!"})
+        assert registered.status_code == 201, registered.text
+        test_client.headers["Authorization"] = "Bearer " + registered.json()["access_token"]
         yield test_client
     app.dependency_overrides.clear()

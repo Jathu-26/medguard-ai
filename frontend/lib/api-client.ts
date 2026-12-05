@@ -32,10 +32,53 @@ export const api = axios.create({
   timeout: 60000,
 });
 
+let accessToken: string | null = null;
+export function setAccessToken(token: string | null) { accessToken = token; }
+api.interceptors.request.use((config) => {
+  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  return config;
+});
+let refreshPromise: Promise<string> | null = null;
+api.interceptors.response.use(undefined, async (error) => {
+  const original = error.config;
+  if (error.response?.status !== 401 || !original || original._retried || String(original.url).startsWith("/api/auth/")) {
+    return Promise.reject(error);
+  }
+  original._retried = true;
+  try {
+    refreshPromise ??= axios.post<{ access_token: string }>("/api/auth/refresh").then(({ data }) => data.access_token).finally(() => { refreshPromise = null; });
+    const token = await refreshPromise;
+    setAccessToken(token);
+    original.headers.Authorization = `Bearer ${token}`;
+    return api.request(original);
+  } catch {
+    setAccessToken(null);
+    if (typeof window !== "undefined") window.location.reload();
+    return Promise.reject(error);
+  }
+});
+
 export const apiClient = {
   // System Health
   async getHealth(): Promise<{ status: string }> {
     const { data } = await api.get("/health");
+    return data;
+  },
+
+  async listUsers(): Promise<Array<{ id: string; email: string; role: string; active: boolean }>> {
+    const { data } = await api.get("/api/admin/users");
+    return data;
+  },
+  async updateUser(id: string, role: string, active: boolean) {
+    const { data } = await api.patch(`/api/admin/users/${id}`, { role, active });
+    return data;
+  },
+  async listUnassignedPatients(): Promise<Array<{ id: string; name: string }>> {
+    const { data } = await api.get("/api/admin/unassigned-patients");
+    return data;
+  },
+  async assignPatient(id: string, ownerId: string) {
+    const { data } = await api.patch(`/api/admin/patients/${id}/owner`, { owner_id: ownerId });
     return data;
   },
 
@@ -93,6 +136,16 @@ export const apiClient = {
 
   async getAlerts(patientId: string): Promise<Alert[]> {
     const { data } = await api.get<Alert[]>(`/api/patients/${patientId}/alerts`);
+    return data;
+  },
+
+  async reviewAlert(patientId: string, alertId: string, status: string, reason?: string) {
+    const { data } = await api.patch(`/api/patients/${patientId}/alerts/${alertId}/review`, { status, reason });
+    return data;
+  },
+
+  async getAlertReviews(patientId: string, alertId: string): Promise<Array<{ id: string; status: string; reason?: string; created_at: string }>> {
+    const { data } = await api.get(`/api/patients/${patientId}/alerts/${alertId}/reviews`);
     return data;
   },
 
@@ -155,8 +208,16 @@ export const apiClient = {
     return data;
   },
 
-  getDocumentFileUrl(documentId: string): string {
-    return `${API_BASE_URL}/api/documents/${documentId}/file`;
+  async downloadDocument(documentId: string, fileName: string): Promise<void> {
+    const { data } = await api.get(`/api/documents/${documentId}/file`, { responseType: "blob" });
+    const url = URL.createObjectURL(data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   },
 
   async deleteDocument(documentId: string): Promise<void> {

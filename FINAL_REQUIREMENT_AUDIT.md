@@ -1,5 +1,7 @@
 # MedGuard AI • Final Requirement Audit (YGC AI Competition 2026)
 
+> Historical competition audit. For current implementation and verification, see [SYSTEM_IMPROVEMENT_REPORT.md](SYSTEM_IMPROVEMENT_REPORT.md).
+
 This document provides a line-by-line audit of the **MedGuard AI** platform against all competition specifications outlined in Round 1.
 
 ---

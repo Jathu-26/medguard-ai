@@ -1,5 +1,7 @@
 # MedGuard AI • Comprehensive Test & Verification Report
 
+> Historical test report. Current executed results and blockers are in [SYSTEM_IMPROVEMENT_REPORT.md](SYSTEM_IMPROVEMENT_REPORT.md).
+
 This report summarizes automated test execution results across backend services, rules engines, frontend unit tests, and production compilation suites.
 
 ---

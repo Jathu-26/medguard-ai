@@ -19,12 +19,7 @@ async function proxyRequest(
   const searchParams = req.nextUrl.searchParams.toString();
   const queryString = searchParams ? `?${searchParams}` : "";
 
-  const candidateHosts = [
-    process.env.INTERNAL_API_URL || "http://127.0.0.1:8000",
-    "http://127.0.0.1:8000",
-    "http://localhost:8000",
-    "http://0.0.0.0:8000",
-  ];
+  const backendHost = process.env.INTERNAL_API_URL || "http://127.0.0.1:8000";
 
   const headers = new Headers();
   const contentType = req.headers.get("content-type");
@@ -35,6 +30,8 @@ async function proxyRequest(
   if (auth) {
     headers.set("authorization", auth);
   }
+  const cookie = req.headers.get("cookie");
+  if (cookie) headers.set("cookie", cookie);
   const accept = req.headers.get("accept");
   if (accept) {
     headers.set("accept", accept);
@@ -50,7 +47,7 @@ async function proxyRequest(
 
   let lastError: any = null;
 
-  for (const host of candidateHosts) {
+  for (const host of [backendHost]) {
     try {
       const targetUrl = `${host}/api/${targetPath}${queryString}`;
       const response = await fetch(targetUrl, {
@@ -82,8 +79,6 @@ async function proxyRequest(
   return NextResponse.json(
     {
       error: "FastAPI Backend Connection Refused",
-      details: lastError?.message || String(lastError),
-      path: targetPath,
     },
     { status: 503 }
   );

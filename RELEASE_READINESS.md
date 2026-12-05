@@ -1,5 +1,7 @@
 # MedGuard AI • Final Release Readiness Assessment
 
+> Historical assessment. The current system is development ready and is not approved for clinical production use. See [SYSTEM_IMPROVEMENT_REPORT.md](SYSTEM_IMPROVEMENT_REPORT.md).
+
 **Status:** **READY FOR RELEASE & COMPETITION EVALUATION**
 **Version:** `1.0.0`
 **Date:** 2026-08-05

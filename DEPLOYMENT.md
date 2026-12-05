@@ -1,5 +1,7 @@
 # MedGuard AI • Production Deployment & Infrastructure Guide
 
+> This is a prototype deployment guide, not a validated production deployment. Set `AUTH_SECRET` (32+ random characters), `CORS_ORIGINS`, and `INTERNAL_API_URL` before starting. Production mode requires PostgreSQL, HTTPS origins, and `AUTH_COOKIE_SECURE=true`. No Gemini provider is implemented. See [SYSTEM_IMPROVEMENT_REPORT.md](SYSTEM_IMPROVEMENT_REPORT.md).
+
 This guide covers deployment strategies for containerized environments (Docker Compose, Kubernetes) and bare-metal servers with NGINX reverse proxy, SSL termination, and environment variable tuning.
 
 ---
