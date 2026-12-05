@@ -23,6 +23,7 @@ class DocumentOut(BaseModel):
     error_message: str | None = None
     text_extraction_method: str | None = None
     ocr_used: bool = False
+    extracted_text: str | None = None
     created_at: datetime | None = None
 
     model_config = {"from_attributes": True}

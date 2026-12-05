@@ -8,19 +8,15 @@ import {
   Calendar,
   Building2,
   User,
-  Pill,
-  Activity,
   FileText,
   Search,
-  Filter,
-  ShieldCheck,
-  Sparkles,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
 import { usePatient } from "../../lib/context/patient-context";
+import { useAuth } from "../../lib/context/auth-context";
 import { apiClient } from "../../lib/api-client";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../../components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Badge } from "../../components/ui/badge";
@@ -28,11 +24,13 @@ import { formatDate, confidenceScorePercent, confidenceColor } from "../../lib/u
 
 export default function TimelinePage() {
   const { activePatient } = usePatient();
+  const { user } = useAuth();
+  const isReviewer = user?.role === "clinical_reviewer";
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
   const [expandedEvents, setExpandedEvents] = useState<Record<number, boolean>>({});
 
-  const { data: timeline = [], isLoading, refetch } = useQuery({
+  const { data: timeline = [], isLoading } = useQuery({
     queryKey: ["timeline", activePatient?.id],
     queryFn: () => (activePatient ? apiClient.getTimeline(activePatient.id) : []),
     enabled: !!activePatient,
@@ -92,11 +90,13 @@ export default function TimelinePage() {
           </p>
         </div>
 
-        <Link href="/upload">
-          <Button size="sm" variant="default" className="text-xs">
-            + Upload Next Encounter
-          </Button>
-        </Link>
+        {!isReviewer && (
+          <Link href="/upload">
+            <Button size="sm" variant="default" className="text-xs">
+              + Upload Next Encounter
+            </Button>
+          </Link>
+        )}
       </div>
 
       {/* Filter and Search Bar */}
@@ -243,6 +243,21 @@ export default function TimelinePage() {
                             </span>
                           ))}
                         </div>
+                      </div>
+                    )}
+
+                    {/* Source Document & Page Traceability */}
+                    {event.source_document && (
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <FileText className="w-3.5 h-3.5 text-slate-400" />
+                        <span className="font-medium text-slate-700 dark:text-slate-300">
+                          {event.source_document}
+                        </span>
+                        {event.page_numbers && event.page_numbers.length > 0 && (
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold">
+                            Page {event.page_numbers.join(", ")}
+                          </span>
+                        )}
                       </div>
                     )}
 

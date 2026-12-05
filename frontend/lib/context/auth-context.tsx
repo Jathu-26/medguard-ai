@@ -4,7 +4,7 @@ import { api, setAccessToken } from "../api-client";
 
 type User = { id: string; email: string; role: string };
 type Session = { access_token: string; user: User };
-const AuthContext = createContext<{ user: User | null; ready: boolean; login: (email: string, password: string, register?: boolean) => Promise<void>; logout: () => Promise<void> } | null>(null);
+const AuthContext = createContext<{ user: User | null; ready: boolean; login: (email: string, password: string, register?: boolean, inviteCode?: string) => Promise<void>; logout: () => Promise<void> } | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -15,8 +15,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(data.user);
     }).catch(() => {}).finally(() => setReady(true));
   }, []);
-  async function login(email: string, password: string, register = false) {
-    const { data } = await api.post<Session>(register ? "/api/auth/register" : "/api/auth/login", { email, password });
+  async function login(email: string, password: string, register = false, inviteCode?: string) {
+    const payload = register && inviteCode ? { email, password, invite_code: inviteCode } : { email, password };
+    const { data } = await api.post<Session>(register ? "/api/auth/register" : "/api/auth/login", payload);
     setAccessToken(data.access_token);
     setUser(data.user);
   }

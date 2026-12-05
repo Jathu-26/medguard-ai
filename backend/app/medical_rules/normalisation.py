@@ -181,13 +181,91 @@ def normalise_lab_test(name: str) -> dict:
     }
 
 
-# Very simple unit conversion for glucose (mg/dL <-> mmol/L)
+# Unit conversion helpers for common lab analytes
 def convert_glucose(value: float, unit: str) -> float:
-    """Convert glucose units to mg/dL standard. Returns None-equivalent via caller."""
+    """Convert glucose units to mg/dL standard."""
     u = unit.strip().lower()
     if "mmol" in u:
-        return value * 18.0182
+        return round(value * 18.0182, 1)
     return value
+
+
+def units_compatible(unit_a: str | None, unit_b: str | None) -> bool:
+    """Return True if two unit strings represent the same measurement unit."""
+    if not unit_a or not unit_b:
+        return True
+    norm_a = re.sub(r"\s+", "", unit_a.strip().lower()).replace("µ", "u").replace("μ", "u")
+    norm_b = re.sub(r"\s+", "", unit_b.strip().lower()).replace("µ", "u").replace("μ", "u")
+    return norm_a == norm_b
+
+
+def convert_lab_value(normalised_test_name: str, value: float | None, unit: str | None, target_unit: str | None) -> tuple[float | None, str | None, bool]:
+    """Convert a lab value to target_unit when a verified conversion factor exists.
+
+    Returns (value, unit, compatible_with_target). Never overwrites unit without converting value.
+    """
+    if value is None or not target_unit:
+        return value, unit or target_unit, True
+    if not unit:
+        return value, target_unit, True
+    if units_compatible(unit, target_unit):
+        return value, target_unit, True
+
+    name_l = (normalised_test_name or "").lower()
+    u = re.sub(r"\s+", "", unit.strip().lower()).replace("µ", "u").replace("μ", "u")
+    t = re.sub(r"\s+", "", target_unit.strip().lower()).replace("µ", "u").replace("μ", "u")
+
+    if ("glucose" in name_l or "blood sugar" in name_l) and "mmol" in u and t == "mg/dl":
+        return round(value * 18.0182, 1), target_unit, True
+    if ("cholesterol" in name_l) and "mmol" in u and t == "mg/dl":
+        return round(value * 38.67, 1), target_unit, True
+    if ("triglyceride" in name_l) and "mmol" in u and t == "mg/dl":
+        return round(value * 88.57, 1), target_unit, True
+    if ("creatinine" in name_l) and ("umol" in u) and t == "mg/dl":
+        return round(value / 88.4, 2), target_unit, True
+    if ("haemoglobin" in name_l or "hemoglobin" in name_l) and u == "g/l" and t == "g/dl":
+        return round(value / 10.0, 2), target_unit, True
+
+    # Unknown conversion: preserve original value and unit rather than corrupting clinical numbers
+    return value, unit, False
+
+
+def normalise_frequency(freq: str | None) -> str | None:
+    """Canonicalize common prescription frequency abbreviations."""
+    if not freq or not freq.strip():
+        return None
+    f = re.sub(r"[^a-z0-9 ]", " ", freq.strip().lower())
+    f = re.sub(r"\s+", " ", f).strip()
+    aliases = {
+        "od": "once daily",
+        "qd": "once daily",
+        "q24h": "once daily",
+        "daily": "once daily",
+        "once a day": "once daily",
+        "once daily": "once daily",
+        "bd": "twice daily",
+        "bid": "twice daily",
+        "q12h": "twice daily",
+        "twice a day": "twice daily",
+        "twice daily": "twice daily",
+        "tid": "three times daily",
+        "tds": "three times daily",
+        "q8h": "three times daily",
+        "three times a day": "three times daily",
+        "three times daily": "three times daily",
+        "qid": "four times daily",
+        "qds": "four times daily",
+        "q6h": "four times daily",
+        "four times a day": "four times daily",
+        "four times daily": "four times daily",
+        "qhs": "at bedtime",
+        "hs": "at bedtime",
+        "nocte": "at bedtime",
+        "at bedtime": "at bedtime",
+        "prn": "as needed",
+        "as needed": "as needed",
+    }
+    return aliases.get(f, f)
 
 
 # ---------------------------------------------------------------------------

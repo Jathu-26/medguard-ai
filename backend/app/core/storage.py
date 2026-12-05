@@ -1,4 +1,6 @@
 """Authenticated document encryption and malware scanning boundary."""
+from __future__ import annotations
+
 import base64
 import os
 import shlex
@@ -6,7 +8,9 @@ import subprocess
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
+
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
 from app.core.config import get_settings
 
 MAGIC = b"MG1"
@@ -15,6 +19,15 @@ MAGIC = b"MG1"
 def _key() -> bytes | None:
     encoded = get_settings().storage_encryption_key
     return base64.b64decode(encoded, validate=True) if encoded else None
+
+
+def _parse_scan_command(command: str) -> list[str]:
+    """Parse scanner CLI command safely across POSIX and Windows (preserving backslashes on Windows)."""
+    tokens = shlex.split(command, posix=(os.name != "nt"))
+    if os.name == "nt":
+        # Strip surrounding double quotes that shlex(..., posix=False) retains on Windows
+        tokens = [t[1:-1] if len(t) >= 2 and t[0] == '"' and t[-1] == '"' else t for t in tokens]
+    return tokens
 
 
 def seal(content: bytes) -> bytes:
@@ -46,7 +59,11 @@ def scan(content: bytes, suffix: str) -> None:
         path = Path(handle.name)
         handle.write(content)
     try:
-        result = subprocess.run([*shlex.split(command), str(path)], capture_output=True, timeout=30, check=False)
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+        result = subprocess.run([*_parse_scan_command(command), str(path)], capture_output=True, timeout=30, check=False)
         if result.returncode != 0:
             raise ValueError("Malware scan failed or detected unsafe content")
     finally:
@@ -66,6 +83,10 @@ def readable_path(path: Path, original_name: str):
         temporary = Path(handle.name)
         handle.write(content)
     try:
+        try:
+            os.chmod(temporary, 0o600)
+        except OSError:
+            pass
         yield temporary
     finally:
         temporary.unlink(missing_ok=True)

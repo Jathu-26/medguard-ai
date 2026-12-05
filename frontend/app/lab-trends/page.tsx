@@ -3,22 +3,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import {
-  LineChart as LineChartIcon,
-  Activity,
-  AlertCircle,
-  CheckCircle2,
-  Calendar,
-  Search,
-  Filter,
-  ArrowUpRight,
-  Sparkles,
-  Info,
-} from "lucide-react";
+import { Activity } from "lucide-react";
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -28,14 +15,17 @@ import {
   AreaChart,
 } from "recharts";
 import { usePatient } from "../../lib/context/patient-context";
+import { useAuth } from "../../lib/context/auth-context";
 import { apiClient } from "../../lib/api-client";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../../components/ui/card";
+import { Card } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { formatDate } from "../../lib/utils";
 
 export default function LabTrendsPage() {
   const { activePatient } = usePatient();
+  const { user } = useAuth();
+  const isReviewer = user?.role === "clinical_reviewer";
   const [selectedTest, setSelectedTest] = useState<string>("");
 
   const { data: trends = [], isLoading } = useQuery({
@@ -66,20 +56,34 @@ export default function LabTrendsPage() {
     );
   }
 
+  const isAbnormalStatus = (status?: string | null) =>
+    ["abnormal", "high", "low", "critical"].includes((status || "").toLowerCase());
+  const isNormalStatus = (status?: string | null) =>
+    (status || "").toLowerCase() === "normal";
+
   // Format data points for Recharts
   const chartData = (activeTrend?.points || []).map((pt) => ({
-    date: formatDate(pt.test_date),
-    rawDate: pt.test_date,
+    date: formatDate(pt.date || pt.test_date),
+    rawDate: pt.date || pt.test_date,
     value: pt.value,
-    unit: pt.unit,
-    status: pt.status,
+    unit: pt.unit || activeTrend?.unit || "",
+    status: pt.status || "Recorded",
+    sourceDocument: pt.source_document,
     interpretation: pt.interpretation,
+    referenceMin: pt.reference_min ?? pt.normal_range_min ?? null,
+    referenceMax: pt.reference_max ?? pt.normal_range_max ?? null,
   }));
 
-  const minNormal = activeTrend?.normal_range_min;
-  const maxNormal = activeTrend?.normal_range_max;
+  const minNormal =
+    activeTrend?.normal_range_min ??
+    chartData.find((p) => p.referenceMin !== null)?.referenceMin ??
+    null;
+  const maxNormal =
+    activeTrend?.normal_range_max ??
+    chartData.find((p) => p.referenceMax !== null)?.referenceMax ??
+    null;
 
-  const abnormalCount = trends.filter((t) => t.status === "abnormal" || t.status === "high").length;
+  const abnormalCount = trends.filter((t) => isAbnormalStatus(t.status)).length;
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
@@ -101,13 +105,15 @@ export default function LabTrendsPage() {
           </p>
         </div>
 
-        <Link href="/upload">
-          <Button size="sm" variant="default" className="text-xs">
-            + Upload Lab Report
-          </Button>
-        </Link>
+        {!isReviewer && (
+          <Link href="/upload">
+            <Button size="sm" variant="default" className="text-xs">
+              + Upload Lab Report
+            </Button>
+          </Link>
+        )}
         {abnormalCount > 0 && (
-          <Link href={`/find-professional?category=${encodeURIComponent(activeTrend?.test_name || "Abnormal laboratory finding")}&risk=High`}>
+          <Link href={`/find-professional?patientId=${encodeURIComponent(activePatient.id)}&trigger=${encodeURIComponent(activeTrend?.test_name || "Abnormal laboratory finding")}&category=${encodeURIComponent(activeTrend?.test_name || "Abnormal laboratory finding")}&risk=High`}>
             <Button size="sm" variant="outline" className="text-xs">Find Nearby Professional</Button>
           </Link>
         )}
@@ -118,7 +124,7 @@ export default function LabTrendsPage() {
         <div className="flex items-center gap-2 overflow-x-auto pb-2">
           {trends.map((t) => {
             const isSelected = (activeTrend?.test_name || trends[0].test_name) === t.test_name;
-            const isAbnormal = t.status === "abnormal" || t.status === "high";
+            const isAbnormal = isAbnormalStatus(t.status);
 
             return (
               <button
@@ -158,20 +164,25 @@ export default function LabTrendsPage() {
                     {activeTrend.test_name}
                   </h3>
                   <Badge
-                    variant={activeTrend.status === "normal" ? "teal" : "warning"}
+                    variant={isNormalStatus(activeTrend.status) ? "teal" : isAbnormalStatus(activeTrend.status) ? "destructive" : "warning"}
                     className="text-[10px]"
                   >
                     {(activeTrend.status || "TRACKED").toUpperCase()}
                   </Badge>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Standard Unit: <span className="font-semibold text-slate-700 dark:text-slate-300">{activeTrend.unit}</span>
+                  Standard Unit: <span className="font-semibold text-slate-700 dark:text-slate-300">{activeTrend.unit || "N/A"}</span>
                   {minNormal !== null && maxNormal !== null && (
                     <span>
                       {" "}• Reference Interval: {minNormal} - {maxNormal} {activeTrend.unit}
                     </span>
                   )}
                 </p>
+                {activeTrend.explanation && (
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                    {activeTrend.explanation}
+                  </p>
+                )}
               </div>
 
               {/* Latest Value Badge */}
@@ -293,9 +304,9 @@ export default function LabTrendsPage() {
                       <td className="py-3 px-3">
                         <Badge
                           variant={
-                            pt.status === "normal"
+                            isNormalStatus(pt.status)
                               ? "teal"
-                              : pt.status === "high" || pt.status === "abnormal"
+                              : isAbnormalStatus(pt.status)
                               ? "destructive"
                               : "warning"
                           }
@@ -305,7 +316,7 @@ export default function LabTrendsPage() {
                         </Badge>
                       </td>
                       <td className="py-3 px-3 text-slate-600 dark:text-slate-400">
-                        {pt.interpretation || "Routine check"}
+                        {pt.interpretation || pt.sourceDocument || "Recorded from lab report"}
                       </td>
                     </tr>
                   ))}

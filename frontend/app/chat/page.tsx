@@ -9,28 +9,20 @@ import {
   Sparkles,
   Bot,
   User,
-  ShieldCheck,
   FileText,
-  AlertTriangle,
   RotateCcw,
   Loader2,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Info,
 } from "lucide-react";
 import { usePatient } from "../../lib/context/patient-context";
 import { useToast } from "../../lib/context/toast-context";
 import { apiClient } from "../../lib/api-client";
 import { ChatResponse, EvidenceCitation } from "../../lib/types";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../../components/ui/card";
+import { Card } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
-import {
-  confidenceScorePercent,
-  confidenceColor,
-  MEDICAL_DISCLAIMER,
-} from "../../lib/utils";
+import { confidenceScorePercent } from "../../lib/utils";
 
 interface ChatMessage {
   id: string;
@@ -58,29 +50,70 @@ function ChatContent() {
 
   const [inputMessage, setInputMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [expandedCitations, setExpandedCitations] = useState<Record<string, boolean>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const initialSentRef = useRef<string | null>(null);
+
+  const buildWelcomeMessage = (patientName: string): ChatMessage => ({
+    id: "welcome",
+    sender: "ai",
+    text: `Hello, I am MedGuard AI. I have analyzed ${patientName}'s medical records. You can ask me any clinical questions regarding prescribed medications, drug-drug interactions, allergy contraindications, or longitudinal lab trends.`,
+    timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    confidence: 95,
+  });
 
   useEffect(() => {
-    if (activePatient) {
-      setMessages([
-        {
-          id: "welcome",
-          sender: "ai",
-          text: `Hello, I am MedGuard AI. I have analyzed ${activePatient.name}'s medical records. You can ask me any clinical questions regarding prescribed medications, drug-drug interactions, allergy contraindications, or longitudinal lab trends.`,
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          confidence: 0.95,
-        },
-      ]);
-    }
+    if (!activePatient) return;
+    let cancelled = false;
+    apiClient
+      .getChatHistory(activePatient.id)
+      .then((history) => {
+        if (cancelled) return;
+        setSessionId(history.session_id || null);
+        if (history.messages && history.messages.length > 0) {
+          const restored: ChatMessage[] = history.messages.map((m) => {
+            const ts = m.created_at
+              ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+              : "";
+            if (m.role === "assistant") {
+              try {
+                const parsed = JSON.parse(m.content) as ChatResponse;
+                return {
+                  id: m.id,
+                  sender: "ai",
+                  text: parsed.response || parsed.answer || m.content,
+                  timestamp: ts,
+                  citations: (parsed.citations ||
+                    (Array.isArray(parsed.evidence)
+                      ? parsed.evidence.filter((e): e is EvidenceCitation => typeof e === "object" && e !== null)
+                      : [])) as EvidenceCitation[],
+                  confidence: parsed.confidence,
+                  riskLevel: parsed.risk_level,
+                  disclaimer: parsed.disclaimer || undefined,
+                };
+              } catch {
+                return { id: m.id, sender: "ai", text: m.content, timestamp: ts };
+              }
+            }
+            return { id: m.id, sender: "user", text: m.content, timestamp: ts };
+          });
+          setMessages([buildWelcomeMessage(activePatient.name), ...restored]);
+        } else {
+          setMessages([buildWelcomeMessage(activePatient.name)]);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSessionId(null);
+          setMessages([buildWelcomeMessage(activePatient.name)]);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [activePatient]);
-
-  useEffect(() => {
-    if (initialQuery && activePatient && messages.length === 1) {
-      handleSendMessage(initialQuery);
-    }
-  }, [initialQuery, activePatient]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -107,25 +140,34 @@ function ChatContent() {
     setIsSending(true);
 
     try {
-      const res: ChatResponse = await apiClient.chat(activePatient.id, text);
+      const res: ChatResponse = await apiClient.chat(activePatient.id, text, sessionId || undefined);
+      if (res.session_id) {
+        setSessionId(res.session_id);
+      }
+
+      const rawCitations = res.citations || (Array.isArray(res.evidence) ? res.evidence : []);
+      const normalizedCitations: EvidenceCitation[] = rawCitations.map((item) =>
+        typeof item === "string" ? { snippet: item } : item
+      );
 
       const aiMsg: ChatMessage = {
         id: Math.random().toString(36).substring(2, 9),
         sender: "ai",
         text: res.response || res.answer || "Clinical response generated.",
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        citations: (res.citations || (Array.isArray(res.evidence) ? (res.evidence as any[]) : [])) as any[],
+        citations: normalizedCitations,
         confidence: res.confidence,
         riskLevel: res.risk_level,
         disclaimer: res.disclaimer || undefined,
       };
 
       setMessages((prev) => [...prev, aiMsg]);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
       const errorMsg: ChatMessage = {
         id: Math.random().toString(36).substring(2, 9),
         sender: "ai",
-        text: "I encountered an error connecting to the clinical reasoning engine. Please ensure the backend server is running and try again.",
+        text: detail || "I encountered an error connecting to the clinical reasoning engine. Please ensure the backend server is running and try again.",
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -134,11 +176,20 @@ function ChatContent() {
     }
   };
 
+  useEffect(() => {
+    if (initialQuery && activePatient && initialSentRef.current !== `${activePatient.id}:${initialQuery}`) {
+      initialSentRef.current = `${activePatient.id}:${initialQuery}`;
+      void handleSendMessage(initialQuery);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery, activePatient]);
+
   const toggleCitation = (msgId: string) => {
     setExpandedCitations((prev) => ({ ...prev, [msgId]: !prev[msgId] }));
   };
 
   const handleResetChat = () => {
+    setSessionId(null);
     if (activePatient) {
       setMessages([
         {
@@ -146,7 +197,7 @@ function ChatContent() {
           sender: "ai",
           text: `Conversation reset. I am ready to answer new questions regarding ${activePatient.name}'s medical records.`,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          confidence: 0.95,
+          confidence: 95,
         },
       ]);
     }
@@ -254,8 +305,8 @@ function ChatContent() {
                       )}
                     </div>
                   </div>
-                  {isAI && ((msg.riskLevel || "").toLowerCase() === "high" || (msg.riskLevel || "").toLowerCase() === "critical" || (msg.confidence || 100) < 55) && (
-                    <Link href={`/find-professional?category=${encodeURIComponent("AI review")}&risk=${encodeURIComponent(msg.riskLevel || "")}`} className="inline-block text-xs text-sky-700 dark:text-sky-300 font-semibold">Find Nearby Professional →</Link>
+                  {isAI && ((msg.riskLevel || "").toLowerCase() === "high" || (msg.riskLevel || "").toLowerCase() === "critical" || (msg.confidence ?? 100) < 55) && (
+                    <Link href={`/find-professional?patientId=${encodeURIComponent(activePatient.id)}&trigger=${encodeURIComponent("AI clinical review")}&category=${encodeURIComponent("AI clinical review")}&risk=${encodeURIComponent(msg.riskLevel || "")}`} className="inline-block text-xs text-sky-700 dark:text-sky-300 font-semibold">Find Nearby Professional →</Link>
                   )}
 
                   {/* Evidence Citations Dropdown */}
@@ -277,20 +328,29 @@ function ChatContent() {
 
                       {citationsOpen && (
                         <div className="space-y-2 p-3 rounded-xl bg-sky-50/70 dark:bg-slate-900 border border-sky-200/60 dark:border-sky-900/60 text-xs text-slate-700 dark:text-slate-300 animate-fade-in">
-                          {msg.citations.map((c, cIdx) => (
-                            <div
-                              key={cIdx}
-                              className="p-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200/60 dark:border-slate-800 space-y-1"
-                            >
-                              <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                                <span>{c.document_name || "Document Citation"}</span>
-                                <span>{c.relevance_score ? `${Math.round(c.relevance_score * 100)}% match` : ""}</span>
+                          {msg.citations.map((c, cIdx) => {
+                            const docLabel = c.document || c.document_name || "Document Citation";
+                            const excerptText = c.snippet || c.excerpt || c.text || "Source excerpt unavailable.";
+                            const metaLabel = c.page
+                              ? `Page ${c.page}`
+                              : c.relevance_score
+                              ? `${Math.round(c.relevance_score * 100)}% match`
+                              : "";
+                            return (
+                              <div
+                                key={cIdx}
+                                className="p-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200/60 dark:border-slate-800 space-y-1"
+                              >
+                                <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                  <span>{docLabel}</span>
+                                  <span>{metaLabel}</span>
+                                </div>
+                                <p className="font-mono text-[11px] text-slate-800 dark:text-slate-200 italic">
+                                  &ldquo;{excerptText}&rdquo;
+                                </p>
                               </div>
-                              <p className="font-mono text-[11px] text-slate-800 dark:text-slate-200 italic">
-                                &ldquo;{c.excerpt}&rdquo;
-                              </p>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       )}
                     </div>

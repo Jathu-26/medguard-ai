@@ -50,13 +50,12 @@ describe("MedGuard AI - Comprehensive Frontend Workflow & Scenario Tests", () =>
 
   it("2. validates multi-file upload and background processing job polling", async () => {
     const mockUploadRes = {
-      message: "Uploaded 2 documents",
       documents: [
         { id: "doc-1", patient_id: "pat-100", original_name: "prescription.pdf", processing_status: "uploaded" },
         { id: "doc-2", patient_id: "pat-100", original_name: "lab_results.png", processing_status: "uploaded" },
       ],
     };
-    vi.spyOn(apiClient, "uploadDocuments").mockResolvedValue(mockUploadRes as any);
+    vi.spyOn(apiClient, "uploadDocuments").mockResolvedValue(mockUploadRes);
 
     const mockJob: ProcessingJob = {
       id: "job-abc",

@@ -19,6 +19,7 @@ from app.document_processing.extractor import extract_text
 from app.medical_rules.engine import run_all_checks
 from app.medical_rules.normalisation import (
     confidence_from_date,
+    convert_lab_value,
     normalise_lab_test,
     normalise_medicine,
     parse_date,
@@ -31,6 +32,7 @@ from app.models import (
     MedicalDocument,
     MedicalVisit,
     Medication,
+    Patient,
     SafetyAlert,
     DocumentChunk,
     Prescription,
@@ -64,6 +66,32 @@ def _find_entity_page(pages: list[str], search_terms: list[str | None]) -> int:
             if term and len(term.strip()) >= 3 and term.lower() in lower_page:
                 return idx
     return 1
+
+
+def _find_source_snippet(pages: list[str], search_terms: list[str | None]) -> str | None:
+    """Return the first line containing any search term as verifiable source_text."""
+    for page_text in pages:
+        for line in page_text.splitlines():
+            clean = line.strip()
+            if not clean:
+                continue
+            lower_line = clean.lower()
+            for term in search_terms:
+                if term and len(term.strip()) >= 3 and term.lower() in lower_line:
+                    return clean[:240]
+    return None
+
+
+def _parse_patient_known_allergies(raw: str | None) -> list[str]:
+    if not raw or not raw.strip():
+        return []
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, list):
+            return [str(item).strip() for item in parsed if str(item).strip()]
+    except (ValueError, TypeError):
+        pass
+    return [part.strip() for part in raw.split(",") if part.strip()]
 
 
 def process_document(
@@ -141,8 +169,40 @@ def process_document(
 
         labs = []
         for lab in extraction.lab_results:
+            lab_dict = lab.model_dump()
             norm = normalise_lab_test(lab.test_name_as_written)
-            labs.append({**lab.model_dump(), **norm})
+            norm_name = norm["normalised_test_name"]
+            target_unit = norm.get("unit")
+            conv_val, conv_unit, unit_compatible = convert_lab_value(
+                norm_name,
+                lab_dict.get("value"),
+                lab_dict.get("unit"),
+                target_unit,
+            )
+            ref_min = lab_dict.get("reference_min")
+            ref_max = lab_dict.get("reference_max")
+            if unit_compatible:
+                if ref_min is None and norm.get("ref_min") is not None:
+                    ref_min = float(norm["ref_min"])
+                if ref_max is None and norm.get("ref_max") is not None:
+                    ref_max = float(norm["ref_max"])
+            status = lab_dict.get("status")
+            if not status and conv_val is not None and ref_min is not None and ref_max is not None:
+                if conv_val > ref_max:
+                    status = "High"
+                elif conv_val < ref_min:
+                    status = "Low"
+                else:
+                    status = "Normal"
+            lab_dict["normalised_test_name"] = norm_name
+            lab_dict["value"] = conv_val
+            lab_dict["unit"] = conv_unit
+            lab_dict["reference_min"] = ref_min
+            lab_dict["reference_max"] = ref_max
+            lab_dict["status"] = status
+            if not lab_dict.get("confidence"):
+                lab_dict["confidence"] = norm.get("confidence", 0.0)
+            labs.append(lab_dict)
         extraction.lab_results = labs  # type: ignore[assignment]
 
         # 5. Compute document-level confidence
@@ -239,6 +299,9 @@ def persist_extraction(
         if not page_num and pages_list:
             page_num = _find_entity_page(pages_list, [md.get("name_as_written"), md.get("generic_name"), md.get("source_text")])
 
+        source_text = md.get("source_text") or (
+            _find_source_snippet(pages_list, [md.get("name_as_written"), md.get("generic_name")]) if pages_list else None
+        )
         med = Medication(
             patient_id=doc.patient_id,
             document_id=doc.id,
@@ -259,7 +322,7 @@ def persist_extraction(
             instructions=md.get("instructions"),
             match_confidence=md.get("match_confidence", 0.0),
             confidence=md.get("confidence", 0.0),
-            source_text=md.get("source_text"),
+            source_text=source_text,
             page_number=page_num or 1,
         )
         db.add(med)
@@ -269,6 +332,9 @@ def persist_extraction(
         page_num = ld.get("page_number")
         if not page_num and pages_list:
             page_num = _find_entity_page(pages_list, [ld.get("test_name_as_written"), ld.get("normalised_test_name"), ld.get("source_text")])
+        source_text = ld.get("source_text") or (
+            _find_source_snippet(pages_list, [ld.get("test_name_as_written"), ld.get("normalised_test_name")]) if pages_list else None
+        )
 
         lab_res = LabResult(
             patient_id=doc.patient_id,
@@ -284,7 +350,7 @@ def persist_extraction(
             status=ld.get("status"),
             date=parse_date(ld.get("date")) or parse_date(doc.document_date),
             confidence=ld.get("confidence", 0.0),
-            source_text=ld.get("source_text"),
+            source_text=source_text,
             page_number=page_num or 1,
         )
         db.add(lab_res)
@@ -294,6 +360,9 @@ def persist_extraction(
         page_num = ad.get("page_number")
         if not page_num and pages_list:
             page_num = _find_entity_page(pages_list, [ad.get("substance"), ad.get("source_text")])
+        source_text = ad.get("source_text") or (
+            _find_source_snippet(pages_list, [ad.get("substance")]) if pages_list else None
+        )
 
         allergy = Allergy(
             patient_id=doc.patient_id,
@@ -303,7 +372,7 @@ def persist_extraction(
             severity=ad.get("severity"),
             date_recorded=parse_date(ad.get("date_recorded")),
             confidence=ad.get("confidence", 0.0),
-            source_text=ad.get("source_text"),
+            source_text=source_text,
             page_number=page_num or 1,
         )
         db.add(allergy)
@@ -358,6 +427,12 @@ def rerun_rules_for_patient(db: Session, patient_id: str) -> None:
         classification = doc.classification or "Document"
         return f"{classification} ({date_str}) [{doc.original_name}]"
 
+    def _get_doc_date(doc_id: str | None) -> str | None:
+        if not doc_id:
+            return None
+        doc = db.get(MedicalDocument, doc_id)
+        return str(doc.document_date)[:10] if doc and doc.document_date else None
+
     med_dicts = [
         {
             "name_as_written": m.name_as_written,
@@ -367,6 +442,9 @@ def rerun_rules_for_patient(db: Session, patient_id: str) -> None:
             "duration": m.duration,
             "route": m.route,
             "status": m.status,
+            "start_date": m.start_date,
+            "end_date": m.end_date,
+            "date": _get_doc_date(m.document_id),
             "confidence": m.confidence,
             "source_document": _get_unique_doc_label(m.document_id),
             "page_number": getattr(m, "page_number", 1) or 1,
@@ -383,6 +461,22 @@ def rerun_rules_for_patient(db: Session, patient_id: str) -> None:
         }
         for a in allergies
     ]
+    # Also include manually documented allergies from the Patient profile
+    patient = db.get(Patient, patient_id)
+    recorded_substances = {(a.get("substance") or "").strip().lower() for a in allergy_dicts}
+    if patient and patient.known_allergies:
+        for substance in _parse_patient_known_allergies(patient.known_allergies):
+            if substance.lower() not in recorded_substances:
+                recorded_substances.add(substance.lower())
+                allergy_dicts.append(
+                    {
+                        "substance": substance,
+                        "reaction": "documented on patient profile",
+                        "severity": "unspecified",
+                        "source_document": "Patient Profile",
+                        "page_number": 1,
+                    }
+                )
 
     alerts = run_all_checks(med_dicts, allergy_dicts)
     for a in alerts:
@@ -403,8 +497,8 @@ def rerun_rules_for_patient(db: Session, patient_id: str) -> None:
         row.page_numbers = json.dumps(a.get("page_numbers", []))
         row.confidence = a.get("confidence", 0.0)
         row.recommended_action = a.get("recommended_action")
-        row.rule_id = "unverified." + a["category"].lower().replace(" ", "_")
-        row.rule_version = "1"
-        row.rule_verification = "unverified"
+        row.rule_id = a.get("rule_id") or ("mg." + a["category"].lower().replace(" ", "_"))
+        row.rule_version = str(a.get("rule_version") or "2.0")
+        row.rule_verification = str(a.get("rule_verification") or "deterministic")
     db.commit()
 

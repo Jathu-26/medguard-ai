@@ -12,34 +12,33 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
-  const [isDark, setIsDark] = useState<boolean>(false);
+function getInitialTheme(): Theme {
+  if (typeof window === "undefined") return "light";
+  const saved = localStorage.getItem("medguard_theme") as Theme | null;
+  if (saved === "light" || saved === "dark" || saved === "system") return saved;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "system" : "light";
+}
 
-  useEffect(() => {
-    const saved = localStorage.getItem("medguard_theme") as Theme | null;
-    if (saved) {
-      setThemeState(saved);
-    } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      setThemeState("system");
-    }
-  }, []);
+function resolveIsDark(theme: Theme): boolean {
+  if (typeof window === "undefined") return false;
+  if (theme === "system") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  return theme === "dark";
+}
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [theme, setThemeState] = useState<Theme>(getInitialTheme);
+  const isDark = resolveIsDark(theme);
 
   useEffect(() => {
     const root = document.documentElement;
-    let dark = false;
-    if (theme === "system") {
-      dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    } else {
-      dark = theme === "dark";
-    }
-    setIsDark(dark);
-    if (dark) {
+    if (isDark) {
       root.classList.add("dark");
     } else {
       root.classList.remove("dark");
     }
-  }, [theme]);
+  }, [isDark]);
 
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme);

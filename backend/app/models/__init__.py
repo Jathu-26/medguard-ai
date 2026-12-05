@@ -1,7 +1,7 @@
 """SQLAlchemy database models."""
 from app.models.base import Base
 from app.models.auth import User, RefreshToken, AuditLog, LoginAttempt
-from app.models.patient import Patient
+from app.models.patient import Patient, PatientReviewer
 from app.models.document import (
     MedicalDocument,
     DocumentPage,
@@ -28,6 +28,7 @@ from app.models.chat import ChatSession, ChatMessage
 __all__ = [
     "Base",
     "Patient",
+    "PatientReviewer",
     "MedicalDocument",
     "DocumentPage",
     "ExtractedText",

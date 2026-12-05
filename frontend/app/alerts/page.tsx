@@ -4,24 +4,16 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
-  AlertTriangle,
-  AlertOctagon,
   ShieldAlert,
-  Zap,
-  Copy,
-  Activity,
   CheckCircle2,
-  FileText,
   Search,
-  Filter,
-  ArrowRight,
   Printer,
   Sparkles,
-  Info,
 } from "lucide-react";
 import { usePatient } from "../../lib/context/patient-context";
+import { useAuth } from "../../lib/context/auth-context";
 import { apiClient } from "../../lib/api-client";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../../components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Badge } from "../../components/ui/badge";
@@ -29,17 +21,18 @@ import {
   riskBadge,
   confidenceScorePercent,
   confidenceColor,
-  alertCategoryIconName,
 } from "../../lib/utils";
 
 export default function SafetyAlertsPage() {
   const { activePatient } = usePatient();
+  const { user } = useAuth();
+  const isReviewer = user?.role === "clinical_reviewer";
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRisk, setSelectedRisk] = useState<string>("all");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [reviewReason, setReviewReason] = useState<Record<string, string>>({});
   const [reviewStatus, setReviewStatus] = useState<Record<string, string>>({});
-  const [reviewError, setReviewError] = useState<string>("");
+  const [reviewErrors, setReviewErrors] = useState<Record<string, string>>({});
   const [reviewBusy, setReviewBusy] = useState<string | null>(null);
   const [history, setHistory] = useState<Record<string, Array<{ id: string; status: string; reason?: string; created_at: string }>>>({});
 
@@ -51,14 +44,16 @@ export default function SafetyAlertsPage() {
 
   async function submitReview(alertId: string) {
     if (!activePatient) return;
-    setReviewBusy(alertId); setReviewError("");
+    setReviewBusy(alertId);
+    setReviewErrors((prior) => ({ ...prior, [alertId]: "" }));
     try {
       await apiClient.reviewAlert(activePatient.id, alertId, reviewStatus[alertId] || "reviewed", reviewReason[alertId]);
       await refetch();
       const rows = await apiClient.getAlertReviews(activePatient.id, alertId);
       setHistory((prior) => ({ ...prior, [alertId]: rows }));
-    } catch (err: any) {
-      setReviewError(err?.response?.data?.detail || "Could not save review");
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || "Could not save review";
+      setReviewErrors((prior) => ({ ...prior, [alertId]: detail }));
     } finally { setReviewBusy(null); }
   }
 
@@ -134,11 +129,13 @@ export default function SafetyAlertsPage() {
             <Printer className="w-3.5 h-3.5" />
             <span>Print Report</span>
           </Button>
-          <Link href="/upload">
-            <Button size="sm" variant="default" className="text-xs">
-              + Upload More Records
-            </Button>
-          </Link>
+          {!isReviewer && (
+            <Link href="/upload">
+              <Button size="sm" variant="default" className="text-xs">
+                + Upload More Records
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -196,9 +193,25 @@ export default function SafetyAlertsPage() {
           />
         </div>
 
+        {/* Category Filter */}
+        <select
+          aria-label="Filter alerts by category"
+          value={selectedCategory}
+          onChange={(e) => setSelectedCategory(e.target.value)}
+          className="h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-700 dark:text-slate-200"
+        >
+          <option value="all">All Categories</option>
+          <option value="drug interaction">Drug Interactions</option>
+          <option value="allergy">Allergy Conflicts</option>
+          <option value="duplicate">Duplicate Medications</option>
+          <option value="dosage">Dosage Conflicts</option>
+          <option value="timing">Timing Conflicts</option>
+          <option value="missing">Missing Information</option>
+        </select>
+
         {/* Risk Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-          {["all", "high", "medium", "low"].map((risk) => (
+          {["all", "critical", "high", "medium", "low"].map((risk) => (
             <button
               key={risk}
               type="button"
@@ -281,9 +294,19 @@ export default function SafetyAlertsPage() {
                     <Button size="sm" disabled={reviewBusy === alert.id} onClick={() => submitReview(alert.id!)}>Save review</Button>
                     <button type="button" className="text-xs text-cyan-700 underline" onClick={async () => { const rows = await apiClient.getAlertReviews(activePatient.id, alert.id!); setHistory((prior) => ({ ...prior, [alert.id!]: rows })); }}>History</button>
                   </div>}
-                  {reviewError && <p role="alert" className="text-xs text-red-700">{reviewError}</p>}
+                  {alert.id && reviewErrors[alert.id] && <p role="alert" className="text-xs text-red-700">{reviewErrors[alert.id]}</p>}
                   {alert.id && history[alert.id]?.map((entry) => <p key={entry.id} className="text-xs text-slate-500">{entry.status} · {new Date(entry.created_at).toLocaleString()} {entry.reason ? `· ${entry.reason}` : ""}</p>)}
-                  {!!alert.evidence?.length && <div className="text-xs text-slate-600 dark:text-slate-300">Evidence: {alert.evidence.join("; ")}</div>}
+                  {!!alert.evidence?.length && (
+                    <div className="text-xs text-slate-600 dark:text-slate-300 space-y-0.5">
+                      <div>Evidence: {alert.evidence.join("; ")}</div>
+                      {!!alert.source_documents?.length && (
+                        <div className="text-[11px] text-slate-500">
+                          Sources: {alert.source_documents.filter(Boolean).join(", ")}
+                          {alert.page_numbers?.length ? ` (Page ${alert.page_numbers.join(", ")})` : ""}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {/* Detailed Clinical Explanation */}
                   <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1">
                     <span className="font-semibold text-slate-900 dark:text-slate-100 block">

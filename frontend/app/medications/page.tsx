@@ -7,31 +7,27 @@ import {
   Pill,
   AlertTriangle,
   CheckCircle2,
-  Calendar,
-  Building2,
-  FileText,
   Search,
-  Filter,
   Copy,
-  Sparkles,
-  ShieldCheck,
-  Zap,
 } from "lucide-react";
 import { usePatient } from "../../lib/context/patient-context";
+import { useAuth } from "../../lib/context/auth-context";
 import { apiClient } from "../../lib/api-client";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../../components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Badge } from "../../components/ui/badge";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "../../components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "../../components/ui/tabs";
 import { formatDate, confidenceScorePercent, confidenceColor } from "../../lib/utils";
 
 export default function MedicationsPage() {
   const { activePatient } = usePatient();
+  const { user } = useAuth();
+  const isReviewer = user?.role === "clinical_reviewer";
   const [searchQuery, setSearchQuery] = useState("");
   const [tab, setTab] = useState("all");
 
-  const { data: medications = [], isLoading, refetch } = useQuery({
+  const { data: medications = [], isLoading } = useQuery({
     queryKey: ["medications", activePatient?.id],
     queryFn: () => (activePatient ? apiClient.getMedications(activePatient.id) : []),
     enabled: !!activePatient,
@@ -103,11 +99,13 @@ export default function MedicationsPage() {
           </p>
         </div>
 
-        <Link href="/upload">
-          <Button size="sm" variant="default" className="text-xs">
-            + Upload Prescription
-          </Button>
-        </Link>
+        {!isReviewer && (
+          <Link href="/upload">
+            <Button size="sm" variant="default" className="text-xs">
+              + Upload Prescription
+            </Button>
+          </Link>
+        )}
       </div>
 
       {/* Duplicate Therapy Warning Banner */}
@@ -253,22 +251,22 @@ export default function MedicationsPage() {
                         Frequency
                       </span>
                       <span className="font-bold text-slate-800 dark:text-slate-200">
-                        {med.frequency || "Daily / As directed"}
+                        {med.frequency || "Not specified"}
                       </span>
                     </div>
                   </div>
 
                   {/* Route & Dates */}
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
-                    <span>Route: {med.route || "Oral"}</span>
+                    <span>Route: {med.route || "Not specified"}</span>
                     {med.start_date && <span>Started: {formatDate(med.start_date)}</span>}
                     {med.end_date && <span>Ended: {formatDate(med.end_date)}</span>}
                   </div>
 
                   {/* Evidence Text */}
-                  {med.supporting_text && (
+                  {(med.source_text || med.supporting_text) && (
                     <div className="p-2.5 rounded-lg bg-sky-50/50 dark:bg-slate-950 border border-sky-100 dark:border-sky-950 text-[11px] font-mono text-slate-600 dark:text-slate-400 line-clamp-2">
-                      &ldquo;{med.supporting_text}&rdquo;
+                      &ldquo;{med.source_text || med.supporting_text}&rdquo;
                     </div>
                   )}
                 </CardContent>

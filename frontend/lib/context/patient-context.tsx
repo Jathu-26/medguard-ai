@@ -48,7 +48,7 @@ export function PatientProvider({ children }: { children: React.ReactNode }) {
         setActivePatientState(null);
       }
       return data;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to load patients", err);
       return [];
     } finally {
@@ -78,8 +78,12 @@ export function PatientProvider({ children }: { children: React.ReactNode }) {
         setActivePatient(demo);
       }
       return res.id;
-    } catch (err: any) {
-      error("Failed to load demo patient", err?.response?.data?.detail || err.message);
+    } catch (err: unknown) {
+      const detail =
+        (err as { response?: { data?: { detail?: string } }; message?: string })?.response?.data?.detail ||
+        (err as Error)?.message ||
+        "Demo initialization failed";
+      error("Failed to load demo patient", detail);
       return null;
     } finally {
       setIsDemoLoading(false);
@@ -88,11 +92,12 @@ export function PatientProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let isMounted = true;
-    refreshPatients().then((list) => {
+    void (async () => {
+      const list = await refreshPatients();
       if (isMounted && list.length === 0 && user?.role !== "clinical_reviewer") {
-        loadDemo();
+        await loadDemo();
       }
-    });
+    })();
     return () => {
       isMounted = false;
     };

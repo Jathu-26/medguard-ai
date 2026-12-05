@@ -1,10 +1,11 @@
 """Regression tests for revocation, roles, durable jobs, and alert history."""
-from datetime import datetime, timedelta
+from datetime import timedelta
 import base64
 import os
 import pytest
 from app.core.auth import make_access_token
 from app.models import MedicalDocument, Medication, Patient, ProcessingJob, SafetyAlert
+from app.models.base import utcnow
 from app.models.auth import User
 from app.services.job_service import enqueue, recover_stale, run_one
 from app.services.processing_service import rerun_rules_for_patient
@@ -49,7 +50,7 @@ def test_queue_recovery_duplicate_prevention_and_worker(client, db_session):
     assert job.status == "queued"
     job.status = "processing"
     job.attempts = 1
-    job.lease_until = datetime.utcnow() - timedelta(seconds=1)
+    job.lease_until = utcnow() - timedelta(seconds=1)
     db_session.commit()
     assert recover_stale(db_session) == 1
     assert db_session.get(ProcessingJob, job.id).status == "queued"

@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.orm import sessionmaker
+from app.core.rate_limit import reset_rate_limits
 from app.database import Base, get_db
 from app.main import app
 
@@ -24,6 +25,7 @@ TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engin
 
 @pytest.fixture(scope="function")
 def db_session():
+    reset_rate_limits()
     Base.metadata.create_all(bind=engine)
     db = TestingSessionLocal()
     try:

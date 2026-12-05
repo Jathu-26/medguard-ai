@@ -1,17 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   ShieldAlert,
   FileText,
-  Calendar,
   Pill,
   AlertOctagon,
   Activity,
   CheckCircle2,
-  AlertTriangle,
   ArrowUpRight,
   UploadCloud,
   MessageSquareText,
@@ -24,14 +22,13 @@ import {
   Zap,
 } from "lucide-react";
 import { usePatient } from "../lib/context/patient-context";
+import { useAuth } from "../lib/context/auth-context";
 import { apiClient } from "../lib/api-client";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
-import { Badge } from "../components/ui/badge";
 import { ClinicalCardSkeleton } from "../components/ui/skeleton";
 import {
   confidenceLabel,
-  confidenceColor,
   confidenceScorePercent,
   riskBadge,
   formatDate,
@@ -39,6 +36,8 @@ import {
 
 export default function DashboardPage() {
   const { activePatient, loadDemoPatient, isDemoLoading } = usePatient();
+  const { user } = useAuth();
+  const isReviewer = user?.role === "clinical_reviewer";
 
   const patientId = activePatient?.id;
 
@@ -86,14 +85,16 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Button
-            onClick={() => loadDemoPatient()}
-            isLoading={isDemoLoading}
-            variant="default"
-            className="gap-2"
-          >
-            <Sparkles className="w-4 h-4" /> Load Demo Patient Profile
-          </Button>
+          {!isReviewer && (
+            <Button
+              onClick={() => loadDemoPatient()}
+              isLoading={isDemoLoading}
+              variant="default"
+              className="gap-2"
+            >
+              <Sparkles className="w-4 h-4" /> Load Demo Patient Profile
+            </Button>
+          )}
           <Link href="/patients">
             <Button variant="outline">Browse Patient Directory</Button>
           </Link>
@@ -105,6 +106,19 @@ export default function DashboardPage() {
   const avgConfidence = overview ? confidenceScorePercent(overview.average_confidence) : 0;
   const highRiskCount = overview?.high_risk_warnings ?? 0;
   const abnormalLabCount = overview?.abnormal_lab_results ?? 0;
+  const formattedAllergies = (() => {
+    if (overview?.known_allergies && overview.known_allergies.length > 0) {
+      return overview.known_allergies.join(", ");
+    }
+    if (!activePatient.known_allergies) return "None recorded";
+    try {
+      const parsed = JSON.parse(activePatient.known_allergies);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed.join(", ");
+      return typeof parsed === "string" && parsed.trim() ? parsed : "None recorded";
+    } catch {
+      return activePatient.known_allergies;
+    }
+  })();
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -128,10 +142,7 @@ export default function DashboardPage() {
             <span>Gender: {activePatient.gender || "Not specified"}</span>
             <span>•</span>
             <span>
-              Allergies:{" "}
-              {activePatient.known_allergies
-                ? JSON.parse(activePatient.known_allergies).join(", ")
-                : "None recorded"}
+              Allergies: {formattedAllergies}
             </span>
           </p>
         </div>
@@ -147,12 +158,14 @@ export default function DashboardPage() {
             <RefreshCw className={`w-3.5 h-3.5 ${isRefetching ? "animate-spin" : ""}`} />
             <span>Sync</span>
           </Button>
-          <Link href="/upload">
-            <Button size="sm" className="bg-white text-sky-800 hover:bg-sky-50 font-semibold gap-1.5 shadow-sm">
-              <UploadCloud className="w-3.5 h-3.5" />
-              <span>Add Record</span>
-            </Button>
-          </Link>
+          {!isReviewer && (
+            <Link href="/upload">
+              <Button size="sm" className="bg-white text-sky-800 hover:bg-sky-50 font-semibold gap-1.5 shadow-sm">
+                <UploadCloud className="w-3.5 h-3.5" />
+                <span>Add Record</span>
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -250,14 +263,14 @@ export default function DashboardPage() {
                 </p>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
-                    {avgConfidence > 0 ? `${avgConfidence}%` : "92%"}
+                    {avgConfidence > 0 ? `${avgConfidence}%` : "N/A"}
                   </span>
                   <span className="text-xs text-slate-500">
                     ({overview?.total_documents ?? activePatient.document_count} docs)
                   </span>
                 </div>
                 <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-                  {confidenceLabel(overview?.average_confidence ?? 0.85)}
+                  {avgConfidence > 0 ? confidenceLabel(overview?.average_confidence) : "No processed documents"}
                 </p>
               </div>
               <div className="p-3 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400">

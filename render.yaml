@@ -1,5 +1,9 @@
 services:
-  # Single Unified Web Service (Next.js + FastAPI under 1 URL)
+  # Single Unified Web Service (Next.js + FastAPI + Worker under 1 URL)
+  # Configured for synthetic-data demo hosting on Render free tier.
+  # For real clinical production deployments, switch ENVIRONMENT to "production"
+  # and provision PostgreSQL (DATABASE_URL), AUTH_COOKIE_SECURE=true,
+  # STORAGE_ENCRYPTION_KEY (32-byte base64), PROCESSING_TMP_DIR, and MALWARE_SCAN_COMMAND.
   - type: web
     name: medguard-ai
     runtime: docker
@@ -10,9 +14,17 @@ services:
     envVars:
       - key: PORT
         value: 10000
+      - key: ENVIRONMENT
+        value: demo
       - key: DATABASE_URL
-        value: sqlite:///./medguard.db
+        value: sqlite:///./data/medguard.db
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
       - key: CORS_ORIGINS
-        value: "*"
+        value: "https://medguard-ai.onrender.com"
+      - key: TRUSTED_PROXY_IPS
+        value: "127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12"
       - key: OPENAI_API_KEY
         sync: false

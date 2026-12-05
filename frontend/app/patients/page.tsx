@@ -8,28 +8,28 @@ import {
   Plus,
   Edit2,
   Trash2,
-  CheckCircle2,
   UserCheck,
   Calendar,
   FileText,
   AlertTriangle,
-  Shield,
   Sparkles,
   RefreshCw,
 } from "lucide-react";
 import { usePatient } from "../../lib/context/patient-context";
+import { useAuth } from "../../lib/context/auth-context";
 import { useToast } from "../../lib/context/toast-context";
 import { apiClient } from "../../lib/api-client";
 import { Patient, PatientCreate } from "../../lib/types";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../../components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Badge } from "../../components/ui/badge";
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../../components/ui/dialog";
-import { formatDate } from "../../lib/utils";
 
 export default function PatientsPage() {
   const { activePatient, setActivePatient, loadDemoPatient, isDemoLoading } = usePatient();
+  const { user } = useAuth();
+  const isReviewer = user?.role === "clinical_reviewer";
   const { success, error } = useToast();
   const queryClient = useQueryClient();
 
@@ -37,6 +37,8 @@ export default function PatientsPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
   const [deletingPatient, setDeletingPatient] = useState<Patient | null>(null);
+  const [reviewersPatient, setReviewersPatient] = useState<Patient | null>(null);
+  const [reviewerEmail, setReviewerEmail] = useState("");
 
   // Form State
   const [formName, setFormName] = useState("");
@@ -50,6 +52,45 @@ export default function PatientsPage() {
     queryFn: () => apiClient.listPatients(),
   });
 
+  const { data: assignedReviewers = [], isLoading: isReviewersLoading, refetch: refetchReviewers } = useQuery({
+    queryKey: ["patient-reviewers", reviewersPatient?.id],
+    queryFn: () => (reviewersPatient ? apiClient.listPatientReviewers(reviewersPatient.id) : []),
+    enabled: !!reviewersPatient,
+  });
+
+  const assignReviewerMutation = useMutation({
+    mutationFn: ({ patientId, email }: { patientId: string; email: string }) =>
+      apiClient.assignPatientReviewer(patientId, { reviewer_email: email }),
+    onSuccess: (res) => {
+      void refetchReviewers();
+      setReviewerEmail("");
+      success("Reviewer Assigned", `${res.email} can now review records and alerts for this patient.`);
+    },
+    onError: (err: unknown) => {
+      const detail =
+        (err as { response?: { data?: { detail?: string } }; message?: string })?.response?.data?.detail ||
+        (err as Error)?.message ||
+        "Assignment failed";
+      error("Reviewer Assignment Failed", detail);
+    },
+  });
+
+  const removeReviewerMutation = useMutation({
+    mutationFn: ({ patientId, reviewerId }: { patientId: string; reviewerId: string }) =>
+      apiClient.removePatientReviewer(patientId, reviewerId),
+    onSuccess: () => {
+      void refetchReviewers();
+      success("Reviewer Removed", "Care-team review access has been revoked.");
+    },
+    onError: (err: unknown) => {
+      const detail =
+        (err as { response?: { data?: { detail?: string } }; message?: string })?.response?.data?.detail ||
+        (err as Error)?.message ||
+        "Revoke failed";
+      error("Could Not Remove Reviewer", detail);
+    },
+  });
+
   const createMutation = useMutation({
     mutationFn: (payload: PatientCreate) => apiClient.createPatient(payload),
     onSuccess: (newPatient) => {
@@ -59,8 +100,12 @@ export default function PatientsPage() {
       setIsCreateOpen(false);
       resetForm();
     },
-    onError: (err: any) => {
-      error("Registration Failed", err?.response?.data?.detail || err.message);
+    onError: (err: unknown) => {
+      const detail =
+        (err as { response?: { data?: { detail?: string } }; message?: string })?.response?.data?.detail ||
+        (err as Error)?.message ||
+        "Registration failed";
+      error("Registration Failed", detail);
     },
   });
 
@@ -76,8 +121,12 @@ export default function PatientsPage() {
       setEditingPatient(null);
       resetForm();
     },
-    onError: (err: any) => {
-      error("Update Failed", err?.response?.data?.detail || err.message);
+    onError: (err: unknown) => {
+      const detail =
+        (err as { response?: { data?: { detail?: string } }; message?: string })?.response?.data?.detail ||
+        (err as Error)?.message ||
+        "Update failed";
+      error("Update Failed", detail);
     },
   });
 
@@ -92,8 +141,12 @@ export default function PatientsPage() {
       success("Patient Removed", "Patient and associated records deleted.");
       setDeletingPatient(null);
     },
-    onError: (err: any) => {
-      error("Delete Failed", err?.response?.data?.detail || err.message);
+    onError: (err: unknown) => {
+      const detail =
+        (err as { response?: { data?: { detail?: string } }; message?: string })?.response?.data?.detail ||
+        (err as Error)?.message ||
+        "Delete failed";
+      error("Delete Failed", detail);
     },
   });
 
@@ -179,29 +232,33 @@ export default function PatientsPage() {
             <span>Refresh</span>
           </Button>
 
-          <Button
-            variant="teal"
-            size="sm"
-            onClick={() => loadDemoPatient()}
-            isLoading={isDemoLoading}
-            className="gap-1.5 text-xs shadow-sm"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Load Demo Patient</span>
-          </Button>
+          {!isReviewer && (
+            <>
+              <Button
+                variant="teal"
+                size="sm"
+                onClick={() => loadDemoPatient()}
+                isLoading={isDemoLoading}
+                className="gap-1.5 text-xs shadow-sm"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Load Demo Patient</span>
+              </Button>
 
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => {
-              resetForm();
-              setIsCreateOpen(true);
-            }}
-            className="gap-1.5 text-xs shadow-sm"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Patient</span>
-          </Button>
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => {
+                  resetForm();
+                  setIsCreateOpen(true);
+                }}
+                className="gap-1.5 text-xs shadow-sm"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Patient</span>
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
@@ -260,24 +317,26 @@ export default function PatientsPage() {
                       </CardTitle>
                     </div>
 
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEdit(p)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                        title="Edit Patient"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeletingPatient(p)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors"
-                        title="Delete Patient"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    {!isReviewer && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(p)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          title="Edit Patient"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeletingPatient(p)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors"
+                          title="Delete Patient"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </CardHeader>
 
@@ -314,17 +373,32 @@ export default function PatientsPage() {
                     </div>
                   </div>
 
-                  {/* Set Active Button */}
-                  <div className="pt-2">
+                  {/* Set Active & Care-Team Reviewer Buttons */}
+                  <div className="pt-2 flex items-center gap-2">
                     <Button
                       variant={isActive ? "secondary" : "default"}
                       size="sm"
                       onClick={() => setActivePatient(p)}
-                      className="w-full gap-1.5 text-xs font-semibold"
+                      className="flex-1 gap-1.5 text-xs font-semibold"
                     >
                       <UserCheck className="w-3.5 h-3.5" />
                       <span>{isActive ? "Currently Active" : "Select Patient"}</span>
                     </Button>
+                    {!isReviewer && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setReviewerEmail("");
+                          setReviewersPatient(p);
+                        }}
+                        className="text-xs gap-1 shrink-0"
+                        title="Manage assigned clinical reviewers"
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        <span>Reviewers</span>
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -504,6 +578,103 @@ export default function PatientsPage() {
             onClick={() => deletingPatient && deleteMutation.mutate(deletingPatient.id)}
           >
             Yes, Delete Patient
+          </Button>
+        </DialogFooter>
+      </Dialog>
+
+      {/* Manage Care-Team Clinical Reviewers Dialog */}
+      <Dialog
+        open={!!reviewersPatient}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReviewersPatient(null);
+            setReviewerEmail("");
+          }
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Users className="w-5 h-5 text-sky-600" />
+            <span>Care-Team Clinical Reviewers</span>
+          </DialogTitle>
+          <DialogDescription>
+            Grant read-only record inspection and alert adjudication access for{" "}
+            <span className="font-semibold text-slate-900 dark:text-slate-100">
+              {reviewersPatient?.name}
+            </span>{" "}
+            without transferring patient ownership.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (reviewersPatient && reviewerEmail.trim()) {
+                assignReviewerMutation.mutate({
+                  patientId: reviewersPatient.id,
+                  email: reviewerEmail.trim(),
+                });
+              }
+            }}
+            className="flex gap-2"
+          >
+            <Input
+              type="email"
+              placeholder="clinical.reviewer@clinic.org"
+              value={reviewerEmail}
+              onChange={(e) => setReviewerEmail(e.target.value)}
+              required
+            />
+            <Button type="submit" size="sm" isLoading={assignReviewerMutation.isPending} className="shrink-0 text-xs">
+              Assign
+            </Button>
+          </form>
+
+          <div className="space-y-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Assigned Reviewers ({assignedReviewers.length})
+            </span>
+            {isReviewersLoading ? (
+              <p className="text-xs text-slate-500">Loading assigned reviewers…</p>
+            ) : assignedReviewers.length > 0 ? (
+              <div className="space-y-2">
+                {assignedReviewers.map((rev) => (
+                  <div
+                    key={rev.reviewer_id}
+                    className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">{rev.email}</p>
+                      <p className="text-[10px] text-slate-500">{rev.role}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={removeReviewerMutation.isPending}
+                      onClick={() =>
+                        reviewersPatient &&
+                        removeReviewerMutation.mutate({
+                          patientId: reviewersPatient.id,
+                          reviewerId: rev.reviewer_id,
+                        })
+                      }
+                      className="text-xs text-rose-600 hover:text-rose-700"
+                    >
+                      Revoke
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 italic">No clinical reviewers assigned yet.</p>
+            )}
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setReviewersPatient(null)}>
+            Close
           </Button>
         </DialogFooter>
       </Dialog>

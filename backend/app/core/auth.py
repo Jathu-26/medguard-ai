@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.database import get_db
 from app.models.auth import AuditLog, User
-from app.models.patient import Patient
+from app.models.patient import Patient, PatientReviewer
 from app.models.document import MedicalDocument, ProcessingJob
 from app.models.medical import SafetyAlert
 
@@ -56,6 +56,13 @@ def make_access_token(user: User) -> str:
 def decode_access_token(token: str) -> dict:
     try:
         header, payload, signature = token.split(".")
+        header_data = json.loads(base64.urlsafe_b64decode(header + "=" * (-len(header) % 4)))
+        if (
+            not isinstance(header_data, dict)
+            or header_data.get("alg") != "HS256"
+            or header_data.get("typ") != "JWT"
+        ):
+            raise ValueError("header")
         signed = f"{header}.{payload}"
         expected = _b64(hmac.new(_key(), signed.encode(), hashlib.sha256).digest())
         if not hmac.compare_digest(signature, expected):
@@ -81,9 +88,21 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
 
 def require_patient(db: Session, patient_id: str, user: User) -> Patient:
     patient = db.get(Patient, patient_id)
-    if patient is None or (user.role != "administrator" and patient.owner_id != user.id):
+    if patient is None:
         raise HTTPException(404, "Patient not found")
-    return patient
+    # Administrators can view all records; owners can access their own patients;
+    # clinical reviewers require either ownership or an explicit PatientReviewer assignment.
+    if user.role == "administrator" or patient.owner_id == user.id:
+        return patient
+    if user.role == "clinical_reviewer":
+        assigned = (
+            db.query(PatientReviewer)
+            .filter(PatientReviewer.patient_id == patient.id, PatientReviewer.reviewer_id == user.id)
+            .first()
+        )
+        if assigned is not None:
+            return patient
+    raise HTTPException(404, "Patient not found")
 
 
 def authorize_resource(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)) -> User:

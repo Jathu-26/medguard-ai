@@ -1,13 +1,14 @@
 """Administrator-only identity and legacy-record assignment operations."""
+import secrets
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from app.core.auth import audit, current_user
+from app.core.auth import audit, current_user, hash_password
 from app.database import get_db
-from app.models.auth import User, RefreshToken
+from app.models.auth import AuditLog, User, RefreshToken
 from app.models.patient import Patient
 from app.models.document import ProcessingJob, WorkerHeartbeat
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 router = APIRouter(prefix="/api/admin", tags=["administration"])
 ROLES = {"administrator", "healthcare_professional", "clinical_reviewer"}
@@ -26,6 +27,10 @@ class UserChange(BaseModel):
 
 class PatientAssignment(BaseModel):
     owner_id: str
+
+
+class AdminPasswordReset(BaseModel):
+    new_password: str | None = Field(default=None, min_length=12, max_length=128)
 
 
 @router.get("/users")
@@ -52,6 +57,35 @@ def update_user(user_id: str, payload: UserChange, request: Request, db: Session
     return {"id": target.id, "email": target.email, "role": target.role, "active": target.active}
 
 
+@router.post("/users/{user_id}/reset-password")
+def reset_user_password(
+    user_id: str,
+    payload: AdminPasswordReset,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: User = Depends(admin_user),
+):
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(404, "User not found")
+    generated: str | None = None
+    password_to_set = payload.new_password
+    if password_to_set is None:
+        generated = secrets.token_urlsafe(15)
+        password_to_set = generated
+    target.password_hash = hash_password(password_to_set)
+    target.token_version += 1
+    target.failed_logins = 0
+    target.locked_until = None
+    db.query(RefreshToken).filter(RefreshToken.user_id == target.id).update({RefreshToken.revoked: True})
+    audit(db, request, "admin_password_reset", admin.id, "user", target.id)
+    return {
+        "id": target.id,
+        "email": target.email,
+        "temporary_password": generated,
+    }
+
+
 @router.patch("/patients/{patient_id}/owner")
 def assign_patient(patient_id: str, payload: PatientAssignment, request: Request, db: Session = Depends(get_db), admin: User = Depends(admin_user)):
     patient = db.get(Patient, patient_id)
@@ -71,7 +105,32 @@ def unassigned_patients(db: Session = Depends(get_db), admin: User = Depends(adm
 
 @router.get("/worker-health")
 def worker_health(db: Session = Depends(get_db), admin: User = Depends(admin_user)):
-    recent = datetime.utcnow() - timedelta(seconds=30)
+    recent = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=30)
     workers = db.query(WorkerHeartbeat).filter(WorkerHeartbeat.last_seen >= recent).all()
     return {"healthy": bool(workers), "active_workers": len(workers),
             "queued_jobs": db.query(ProcessingJob).filter(ProcessingJob.status == "queued").count()}
+
+
+@router.get("/audit-logs")
+def audit_logs(limit: int = 100, db: Session = Depends(get_db), admin: User = Depends(admin_user)):
+    safe_limit = max(1, min(limit, 500))
+    rows = db.query(AuditLog).order_by(AuditLog.created_at.desc()).limit(safe_limit).all()
+    user_ids = {r.user_id for r in rows if r.user_id}
+    emails = {
+        u.id: u.email
+        for u in (db.query(User).filter(User.id.in_(user_ids)).all() if user_ids else [])
+    }
+    return [
+        {
+            "id": r.id,
+            "user_id": r.user_id,
+            "user_email": emails.get(r.user_id) if r.user_id else None,
+            "action": r.action,
+            "resource_type": r.resource_type,
+            "resource_id": r.resource_id,
+            "outcome": r.outcome,
+            "request_id": r.request_id,
+            "created_at": r.created_at,
+        }
+        for r in rows
+    ]

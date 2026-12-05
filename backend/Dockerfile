@@ -1,5 +1,5 @@
 # Backend Dockerfile for MedGuard AI
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 
@@ -18,8 +18,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application source code
 COPY . .
 
-# Create uploads directory
-RUN mkdir -p uploads data && useradd --system --uid 10001 medguard && chown -R medguard:medguard /app/uploads /app/data
+# Create writable directories and drop to non-root user
+RUN mkdir -p uploads data \
+    && useradd --system --uid 10001 medguard \
+    && chown -R medguard:medguard /app/uploads /app/data
 USER medguard
 
 # Expose port

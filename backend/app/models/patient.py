@@ -1,10 +1,10 @@
-"""Patient model."""
+"""Patient and care-team reviewer assignment models."""
 from __future__ import annotations
 
 import uuid
 from typing import List
 
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
@@ -46,3 +46,20 @@ class Patient(Base, TimestampMixin):
     chat_sessions: Mapped[List["ChatSession"]] = relationship(  # noqa: F821
         back_populates="patient", cascade="all, delete-orphan"
     )
+    reviewers: Mapped[List["PatientReviewer"]] = relationship(
+        back_populates="patient", cascade="all, delete-orphan"
+    )
+
+
+class PatientReviewer(Base, TimestampMixin):
+    """Explicit care-team assignment granting a clinical reviewer access to a patient."""
+
+    __tablename__ = "patient_reviewers"
+    __table_args__ = (UniqueConstraint("patient_id", "reviewer_id", name="uq_patient_reviewer"),)
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
+    patient_id: Mapped[str] = mapped_column(ForeignKey("patients.id", ondelete="CASCADE"), index=True)
+    reviewer_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    assigned_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+    patient: Mapped["Patient"] = relationship(back_populates="reviewers")

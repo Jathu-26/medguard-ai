@@ -2,6 +2,7 @@ import axios, { AxiosProgressEvent } from "axios";
 import {
   Alert,
   Allergy,
+  AuditLogEntry,
   ChatAnswer,
   ChatHistory,
   DocumentPage,
@@ -11,12 +12,14 @@ import {
   Overview,
   Patient,
   PatientCreate,
+  PatientReviewerAssignment,
   ProcessingJob,
   ProcessResponse,
   TimelineEvent,
   UploadResponse,
   ProviderSearchResult,
   SpecialtyMatch,
+  WorkerHealth,
 } from "./types";
 
 const API_BASE_URL =
@@ -64,6 +67,18 @@ export const apiClient = {
     const { data } = await api.get("/health");
     return data;
   },
+  async getReady(): Promise<{ status: string }> {
+    const { data } = await api.get("/api/ready");
+    return data;
+  },
+  async getWorkerHealth(): Promise<WorkerHealth> {
+    const { data } = await api.get<WorkerHealth>("/api/admin/worker-health");
+    return data;
+  },
+  async listAuditLogs(limit = 50): Promise<AuditLogEntry[]> {
+    const { data } = await api.get<AuditLogEntry[]>("/api/admin/audit-logs", { params: { limit } });
+    return data;
+  },
 
   async listUsers(): Promise<Array<{ id: string; email: string; role: string; active: boolean }>> {
     const { data } = await api.get("/api/admin/users");
@@ -71,6 +86,30 @@ export const apiClient = {
   },
   async updateUser(id: string, role: string, active: boolean) {
     const { data } = await api.patch(`/api/admin/users/${id}`, { role, active });
+    return data;
+  },
+  async resetUserPassword(
+    id: string,
+    newPassword?: string
+  ): Promise<{ id: string; email: string; temporary_password: string | null }> {
+    const { data } = await api.post<{ id: string; email: string; temporary_password: string | null }>(
+      `/api/admin/users/${id}/reset-password`,
+      newPassword ? { new_password: newPassword } : {}
+    );
+    return data;
+  },
+  async changePassword(
+    currentPassword: string,
+    newPassword: string
+  ): Promise<{ access_token: string; user: { id: string; email: string; role: string } }> {
+    const { data } = await api.post<{
+      access_token: string;
+      user: { id: string; email: string; role: string };
+    }>("/api/auth/change-password", {
+      current_password: currentPassword,
+      new_password: newPassword,
+    });
+    setAccessToken(data.access_token);
     return data;
   },
   async listUnassignedPatients(): Promise<Array<{ id: string; name: string }>> {
@@ -105,6 +144,23 @@ export const apiClient = {
 
   async deletePatient(id: string): Promise<void> {
     await api.delete(`/api/patients/${id}`);
+  },
+
+  async listPatientReviewers(patientId: string): Promise<PatientReviewerAssignment[]> {
+    const { data } = await api.get<PatientReviewerAssignment[]>(`/api/patients/${patientId}/reviewers`);
+    return data;
+  },
+
+  async assignPatientReviewer(
+    patientId: string,
+    payload: { reviewer_id?: string; reviewer_email?: string }
+  ): Promise<{ patient_id: string; reviewer_id: string; email: string }> {
+    const { data } = await api.post(`/api/patients/${patientId}/reviewers`, payload);
+    return data;
+  },
+
+  async removePatientReviewer(patientId: string, reviewerId: string): Promise<void> {
+    await api.delete(`/api/patients/${patientId}/reviewers/${reviewerId}`);
   },
 
   // Demo
@@ -187,9 +243,11 @@ export const apiClient = {
   },
 
   // Documents
-  async listDocuments(patientId: string): Promise<MedicalDocument[]> {
+  async listDocuments(patientId: string, q?: string): Promise<MedicalDocument[]> {
+    const trimmed = q?.trim();
     const { data } = await api.get<MedicalDocument[]>(
-      `/api/patients/${patientId}/documents`
+      `/api/patients/${patientId}/documents`,
+      trimmed ? { params: { q: trimmed } } : undefined
     );
     return data;
   },

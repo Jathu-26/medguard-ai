@@ -24,6 +24,7 @@ from app.models import (
     MedicalDocument,
     MedicalVisit,
     Medication,
+    Patient,
     SafetyAlert,
 )
 from app.schemas.analytics import ChatAnswerOut
@@ -39,6 +40,77 @@ def _embeddings(texts: list[str]) -> list[list[float]]:
     return [item.embedding for item in sorted(response.data, key=lambda item: item.index)]
 
 
+def _vector_upsert(patient_id: str, doc: MedicalDocument, chunks: list[tuple[int, str]], embeddings: list[list[float]]) -> bool:
+    """Optionally upsert patient-scoped chunk vectors to an external HTTP vector store when VECTOR_DATABASE_URL is configured."""
+    url = (get_settings().vector_database_url or "").strip().rstrip("/")
+    if not url.startswith(("http://", "https://")):
+        return False
+    try:
+        import httpx
+
+        points = [
+            {
+                "id": f"{doc.id}:{idx}",
+                "vector": embeddings[idx],
+                "payload": {
+                    "patient_id": patient_id,
+                    "document_id": doc.id,
+                    "document": doc.original_name,
+                    "document_date": str(doc.document_date or ""),
+                    "doc_type": doc.classification or "Document",
+                    "page": page_number,
+                    "text": text,
+                },
+            }
+            for idx, (page_number, text) in enumerate(chunks)
+        ]
+        with httpx.Client(timeout=httpx.Timeout(5.0, connect=2.0)) as client:
+            resp = client.post(f"{url}/upsert", json={"points": points})
+            resp.raise_for_status()
+        return True
+    except Exception as exc:
+        logger.warning("External vector store upsert unavailable (%s); using SQL chunk vectors", type(exc).__name__)
+        return False
+
+
+def _vector_search(patient_id: str, query_embedding: list[float], top_k: int) -> list[dict[str, Any]]:
+    """Optionally query an external HTTP vector store strictly filtered by patient_id."""
+    url = (get_settings().vector_database_url or "").strip().rstrip("/")
+    if not url.startswith(("http://", "https://")):
+        return []
+    try:
+        import httpx
+
+        with httpx.Client(timeout=httpx.Timeout(5.0, connect=2.0)) as client:
+            resp = client.post(
+                f"{url}/search",
+                json={"vector": query_embedding, "limit": top_k, "filter": {"patient_id": patient_id}},
+            )
+            resp.raise_for_status()
+            rows = resp.json().get("results", [])
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            payload = row.get("payload") or {}
+            # Enforce strict tenant/patient isolation even on external vector store responses
+            if payload.get("patient_id") != patient_id or not payload.get("text"):
+                continue
+            out.append(
+                {
+                    "text": payload["text"],
+                    "document_id": payload.get("document_id"),
+                    "document": payload.get("document", "Document"),
+                    "document_date": payload.get("document_date", ""),
+                    "doc_type": payload.get("doc_type", "Document"),
+                    "page": int(payload.get("page") or 1),
+                    "retrieval_method": "vector_store",
+                }
+            )
+        return out
+    except Exception as exc:
+        logger.warning("External vector store search unavailable (%s); falling back to local retrieval", type(exc).__name__)
+        return []
+
+
 def index_document_chunks(db: Session, doc: MedicalDocument, pages: list[str]) -> None:
     db.query(DocumentChunk).filter(DocumentChunk.document_id == doc.id).delete(synchronize_session=False)
     chunks = [(number, chunk) for number, page in enumerate(pages, 1) for chunk in _chunk_document(page)]
@@ -51,6 +123,7 @@ def index_document_chunks(db: Session, doc: MedicalDocument, pages: list[str]) -
                 embeddings.extend(_embeddings([text for _, text in chunks[start:start + 32]]))
             if len(embeddings) != len(chunks):
                 raise ValueError("Embedding count mismatch")
+            _vector_upsert(doc.patient_id, doc, chunks, embeddings)
             doc.semantic_status = "indexed"
         except Exception as exc:
             logger.warning("Semantic indexing unavailable for document %s (%s)", doc.id, type(exc).__name__)
@@ -87,22 +160,39 @@ def _chunk_document(text: str, size: int = 500, overlap: int = 100) -> list[str]
 
 
 def _get_patient_clinical_summary(db: Session, patient_id: str) -> str:
-    """Compile structured patient clinical context (medications, allergies, labs, alerts) to enrich RAG."""
+    """Compile structured patient clinical context (medications, allergies, labs, active alerts) to enrich RAG."""
     meds = db.query(Medication).filter(Medication.patient_id == patient_id).all()
     allergies = db.query(Allergy).filter(Allergy.patient_id == patient_id).all()
-    alerts = db.query(SafetyAlert).filter(SafetyAlert.patient_id == patient_id).all()
+    alerts = (
+        db.query(SafetyAlert)
+        .filter(SafetyAlert.patient_id == patient_id, SafetyAlert.active.is_(True))
+        .all()
+    )
     labs = db.query(LabResult).filter(LabResult.patient_id == patient_id).order_by(LabResult.date.desc()).limit(15).all()
 
     summary_lines = ["[STRUCTURED CLINICAL PROFILE]"]
     if meds:
         med_strs = [f"- {m.name_as_written} ({m.dose or ''} {m.frequency or ''}) [Status: {m.status or 'active'}, Page: {getattr(m, 'page_number', 1)}]" for m in meds]
         summary_lines.append("Active/Recorded Medications:\n" + "\n".join(med_strs))
-    if allergies:
-        allergy_strs = [f"- {a.substance} (Reaction: {a.reaction or 'unknown'}, Severity: {a.severity or 'unspecified'})" for a in allergies]
+    allergy_strs = [f"- {a.substance} (Reaction: {a.reaction or 'unknown'}, Severity: {a.severity or 'unspecified'})" for a in allergies]
+    seen_allergies = {(a.substance or "").strip().lower() for a in allergies}
+    patient = db.get(Patient, patient_id)
+    if patient and patient.known_allergies:
+        try:
+            parsed = json.loads(patient.known_allergies)
+            items = parsed if isinstance(parsed, list) else [parsed]
+        except (ValueError, TypeError):
+            items = [p.strip() for p in patient.known_allergies.split(",")]
+        for item in items:
+            sub = str(item).strip()
+            if sub and sub.lower() not in seen_allergies:
+                seen_allergies.add(sub.lower())
+                allergy_strs.append(f"- {sub} (Recorded on patient profile)")
+    if allergy_strs:
         summary_lines.append("Known Allergies:\n" + "\n".join(allergy_strs))
     if alerts:
         alert_strs = [f"- [{a.risk_level.upper()}] {a.title}: {a.explanation or ''}" for a in alerts]
-        summary_lines.append("Safety Alerts:\n" + "\n".join(alert_strs))
+        summary_lines.append("Active Safety Alerts:\n" + "\n".join(alert_strs))
     if labs:
         lab_strs = [f"- {l.test_name_as_written}: {l.value} {l.unit or ''} ({l.status or 'recorded'}) on {l.date or 'unknown date'}" for l in labs]
         summary_lines.append("Recent Lab Results:\n" + "\n".join(lab_strs))
@@ -165,11 +255,15 @@ def _hybrid_retrieve_chunks(db: Session, patient_id: str, question: str, top_k: 
 
     scored = []
     question_embedding = None
-    if get_settings().semantic_retrieval_enabled and any(c.get("embedding") for c in all_chunks):
+    if get_settings().semantic_retrieval_enabled and (any(c.get("embedding") for c in all_chunks) or (get_settings().vector_database_url or "").startswith(("http://", "https://"))):
         try:
             question_embedding = _embeddings([question])[0]
         except Exception as exc:
             logger.warning("Semantic query unavailable; using keyword retrieval (%s)", type(exc).__name__)
+    if question_embedding is not None and (get_settings().vector_database_url or "").startswith(("http://", "https://")):
+        external_hits = _vector_search(patient_id, question_embedding, top_k)
+        if external_hits:
+            return external_hits
     avg_len = sum(len(c["text"].split()) for c in all_chunks) / max(len(all_chunks), 1)
 
     for chunk in all_chunks:
@@ -271,6 +365,7 @@ def answer_question(
     # Citations are generated from retrieved document pages, never provider text.
 
     answer = ChatAnswerOut(
+        session_id=session.id,
         answer=raw.get("answer", "The uploaded records do not contain enough reliable information to answer this question."),
         reasoning_summary=raw.get("reasoning_summary"),
         relevant_dates=raw.get("relevant_dates", []),
@@ -309,11 +404,26 @@ def answer_question(
     return answer, session.id
 
 
-def get_history(db: Session, patient_id: str, session_id: str | None) -> list[ChatMessage]:
-    session = get_or_create_session(db, patient_id, session_id)
-    return (
+def get_history(db: Session, patient_id: str, session_id: str | None) -> tuple[str, list[ChatMessage]]:
+    """Return (session_id, messages) for the specified or latest patient session without creating empty sessions."""
+    session = None
+    if session_id:
+        candidate = db.get(ChatSession, session_id)
+        if candidate and candidate.patient_id == patient_id:
+            session = candidate
+    if session is None:
+        session = (
+            db.query(ChatSession)
+            .filter(ChatSession.patient_id == patient_id)
+            .order_by(ChatSession.created_at.desc())
+            .first()
+        )
+    if session is None:
+        return "", []
+    messages = (
         db.query(ChatMessage)
         .filter(ChatMessage.session_id == session.id)
         .order_by(ChatMessage.created_at.asc())
         .all()
     )
+    return session.id, messages

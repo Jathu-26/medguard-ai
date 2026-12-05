@@ -44,13 +44,16 @@ engine = _build_engine()
 
 @event.listens_for(engine, "connect")
 def _set_sqlite_pragma(dbapi_connection, connection_record) -> None:  # noqa: ANN001
-    """Enable foreign keys for SQLite."""
+    """Enable foreign keys, WAL mode, and busy timeout for SQLite connections only."""
+    if engine.dialect.name != "sqlite":
+        return
+    cursor = dbapi_connection.cursor()
     try:
-        cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=5000")
+    finally:
         cursor.close()
-    except Exception:  # pragma: no cover - only relevant for SQLite
-        pass
 
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)

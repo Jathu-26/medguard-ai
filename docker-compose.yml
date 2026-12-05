@@ -9,12 +9,15 @@ services:
     environment:
       - PORT=8000
       - HOST=0.0.0.0
+      - ENVIRONMENT=${ENVIRONMENT:-local}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - AI_MODEL=${AI_MODEL:-gpt-4o-mini}
       - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
-      - DATABASE_URL=sqlite:///./data/medguard.db
+      - DATABASE_URL=${DATABASE_URL:-sqlite:///./data/medguard.db}
       - AUTH_SECRET=${AUTH_SECRET:?Set AUTH_SECRET in your environment or .env}
       - AUTH_COOKIE_SECURE=${AUTH_COOKIE_SECURE:-false}
+      - TRUSTED_PROXY_IPS=${TRUSTED_PROXY_IPS:-127.0.0.1,::1,172.16.0.0/12}
+      - ALLOW_PUBLIC_REGISTRATION=${ALLOW_PUBLIC_REGISTRATION:-true}
       - STORAGE_ENCRYPTION_KEY=${STORAGE_ENCRYPTION_KEY:-}
       - PROCESSING_TMP_DIR=/run/medguard-tmp
       - MALWARE_SCAN_COMMAND=${MALWARE_SCAN_COMMAND:-}
@@ -42,7 +45,8 @@ services:
       dockerfile: Dockerfile
     command: ["python", "-m", "app.worker"]
     environment:
-      - DATABASE_URL=sqlite:///./data/medguard.db
+      - ENVIRONMENT=${ENVIRONMENT:-local}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:///./data/medguard.db}
       - AUTH_SECRET=${AUTH_SECRET:?Set AUTH_SECRET in your environment or .env}
       - STORAGE_ENCRYPTION_KEY=${STORAGE_ENCRYPTION_KEY:-}
       - PROCESSING_TMP_DIR=/run/medguard-tmp
@@ -76,6 +80,17 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - medguard-network
+
+  # Optional production malware scanner sidecar:
+  # Start with: docker compose --profile production up -d
+  # Pair with PostgreSQL DATABASE_URL, STORAGE_ENCRYPTION_KEY, AUTH_COOKIE_SECURE=true,
+  # and MALWARE_SCAN_COMMAND="clamdscan --no-summary {path}" (when clamd client is installed).
+  clamav:
+    image: clamav/clamav:stable
+    profiles: ["production"]
     restart: unless-stopped
     networks:
       - medguard-network

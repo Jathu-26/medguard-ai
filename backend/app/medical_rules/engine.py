@@ -7,8 +7,9 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 
-from app.medical_rules.knowledge import get_interaction
-from app.medical_rules.normalisation import normalise_medicine
+from app.medical_rules.external_client import lookup_external_interaction
+from app.medical_rules.knowledge import ALLERGY_CROSS_REACTIVITY, RULE_ENGINE_VERSION, get_interaction
+from app.medical_rules.normalisation import normalise_frequency, normalise_medicine
 
 # Risk levels
 INFO, LOW, MEDIUM, HIGH, CRITICAL = "Informational", "Low", "Medium", "High", "Critical"
@@ -18,19 +19,26 @@ _DOSE_TOKEN = re.compile(r"([0-9.]+)\s*(mg|g|mcg|ml|units|u|%)", re.I)
 
 
 def _digest_dose(dose: str | None) -> tuple[float | None, str | None]:
-    """Extract (numeric value, unit) from a dose string."""
+    """Extract canonical (numeric value, unit) from a dose string (normalising g/mcg to mg)."""
     if not dose:
         return None, None
     m = _DOSE_TOKEN.search(dose)
     if not m:
         return None, None
-    return float(m.group(1)), m.group(2).lower()
+    val = float(m.group(1))
+    unit = m.group(2).lower()
+    if unit == "g":
+        return round(val * 1000.0, 4), "mg"
+    if unit == "mcg":
+        return round(val / 1000.0, 4), "mg"
+    return round(val, 4), unit
 
 
 def _freq_matches(f1: str | None, f2: str | None) -> bool:
-    if not f1 or not f2:
+    n1, n2 = normalise_frequency(f1), normalise_frequency(f2)
+    if not n1 or not n2:
         return False
-    return f1.strip().lower() == f2.strip().lower()
+    return n1 == n2
 
 
 def _key(med: dict) -> str:
@@ -52,10 +60,11 @@ def _active(med: dict) -> bool:
 
 
 def detect_duplicate_medications(medications: list[dict]) -> list[dict]:
-    """Detect exact duplicates, same active ingredient, and same generic with different brands."""
+    """Detect exact duplicates, same active ingredient, and same generic with different brands among active regimens."""
     alerts: list[dict] = []
+    active_meds = [m for m in medications if _active(m)]
     grouped: dict[str, list[dict]] = defaultdict(list)
-    for med in medications:
+    for med in active_meds:
         grouped[_key(med).lower()].append(med)
 
     for key, items in grouped.items():
@@ -78,12 +87,15 @@ def detect_duplicate_medications(medications: list[dict]) -> list[dict]:
                 "page_numbers": sorted({m.get("page_number") or 1 for m in items}),
                 "confidence": 78.0,
                 "recommended_action": "Professional review strongly recommended.",
+                "rule_id": f"mg.duplicate.{key.replace(' ', '_')}",
+                "rule_version": RULE_ENGINE_VERSION,
+                "rule_verification": "deterministic",
             }
         )
 
     # Same active ingredient across different names
     active_group: dict[str, list[dict]] = defaultdict(list)
-    for med in medications:
+    for med in active_meds:
         resolved = normalise_medicine(_display_name(med))
         if resolved.get("matched_key"):
             active_group[resolved["matched_key"]].append(med)
@@ -106,24 +118,32 @@ def detect_duplicate_medications(medications: list[dict]) -> list[dict]:
                     "page_numbers": sorted({m.get("page_number") or 1 for m in items}),
                     "confidence": 72.0,
                     "recommended_action": "Professional review strongly recommended.",
+                    "rule_id": f"mg.duplicate_ingredient.{key}",
+                    "rule_version": RULE_ENGINE_VERSION,
+                    "rule_verification": "deterministic",
                 }
             )
     return alerts
 
 
 def detect_drug_interactions(medications: list[dict]) -> list[dict]:
-    """Detect potential drug interactions between medications."""
+    """Detect potential drug interactions between active medications."""
     alerts: list[dict] = []
-    meds = list(medications)
+    meds = [m for m in medications if _active(m)]
     for i in range(len(meds)):
         for j in range(i + 1, len(meds)):
             a, b = meds[i], meds[j]
             ra = normalise_medicine(_display_name(a))
             rb = normalise_medicine(_display_name(b))
-            if not ra.get("matched_key") or not rb.get("matched_key"):
+            key_a = ra.get("matched_key") or _display_name(a).lower()
+            key_b = rb.get("matched_key") or _display_name(b).lower()
+            if key_a == key_b:
                 continue
-            info = get_interaction(ra["matched_key"], rb["matched_key"])
+            info = get_interaction(key_a, key_b) if (ra.get("matched_key") and rb.get("matched_key")) else None
+            if info is None:
+                info = lookup_external_interaction(key_a, key_b)
             if info:
+                pair_id = "_".join(sorted((key_a, key_b)))
                 alerts.append(
                     {
                         "title": f"Potential drug interaction: {_display_name(a)} + {_display_name(b)}",
@@ -145,27 +165,31 @@ def detect_drug_interactions(medications: list[dict]) -> list[dict]:
                         "page_numbers": sorted(
                             {(a.get("page_number") or 1), (b.get("page_number") or 1)}
                         ),
-                        "confidence": 70.0,
+                        "confidence": 78.0,
                         "recommended_action": "Professional review strongly recommended.",
+                        "rule_id": info.get("rule_id") or f"mg.interaction.{pair_id}",
+                        "rule_version": info.get("rule_version") or RULE_ENGINE_VERSION,
+                        "rule_verification": info.get("rule_verification") or "reference_sourced",
                     }
                 )
     return alerts
 
 
 def detect_dosage_conflicts(medications: list[dict]) -> list[dict]:
-    """Detect conflicting dosage, frequency, duration, or route for the same medication."""
+    """Detect conflicting dosage, frequency, duration, or route for the same active medication."""
     alerts: list[dict] = []
     grouped: dict[str, list[dict]] = defaultdict(list)
     for med in medications:
-        grouped[_key(med).lower()].append(med)
+        if _active(med):
+            grouped[_key(med).lower()].append(med)
 
     for key, items in grouped.items():
         if len(items) < 2:
             continue
-        doses = {_digest_dose(m.get("dose")) for m in items}
-        freqs = {_freq_matches(m.get("frequency"), m.get("frequency")) and m.get("frequency") for m in items}
-        routes = {m.get("route") for m in items}
-        durations = {m.get("duration") for m in items}
+        doses = {_digest_dose(m.get("dose")) for m in items if _digest_dose(m.get("dose")) != (None, None)}
+        freqs = {normalise_frequency(m.get("frequency")) for m in items if normalise_frequency(m.get("frequency"))}
+        routes = {(m.get("route") or "").strip().lower() for m in items if (m.get("route") or "").strip()}
+        durations = {(m.get("duration") or "").strip().lower() for m in items if (m.get("duration") or "").strip()}
 
         if len(doses) > 1:
             alerts.append(
@@ -240,17 +264,30 @@ def detect_dosage_conflicts(medications: list[dict]) -> list[dict]:
 
 
 def detect_allergy_conflicts(medications: list[dict], allergies: list[dict]) -> list[dict]:
-    """Detect medication that matches a known allergy or a related drug class."""
+    """Detect active medication that matches a known allergy or a cross-reactive drug class."""
     alerts: list[dict] = []
     for med in medications:
+        if not _active(med):
+            continue
         resolved = normalise_medicine(_display_name(med))
         drug_class = resolved.get("drug_class")
+        med_key = resolved.get("matched_key") or ""
         for allergy in allergies:
-            substance = (allergy.get("substance") or "").lower()
+            raw_substance = (allergy.get("substance") or "").strip()
+            substance = raw_substance.lower()
             if not substance:
                 continue
-            # Direct match on allergy substance
-            if substance in _display_name(med).lower() or substance in _key(med).lower():
+            allergy_resolved = normalise_medicine(raw_substance)
+            allergy_class = allergy_resolved.get("drug_class")
+            allergy_key = allergy_resolved.get("matched_key") or ""
+
+            # Direct match on allergy substance or normalised active ingredient
+            direct_match = (
+                substance in _display_name(med).lower()
+                or substance in _key(med).lower()
+                or (med_key and allergy_key and med_key == allergy_key)
+            )
+            if direct_match:
                 alerts.append(
                     {
                         "title": f"Allergy conflict: {_display_name(med)} vs {allergy.get('substance')}",
@@ -273,10 +310,21 @@ def detect_allergy_conflicts(medications: list[dict], allergies: list[dict]) -> 
                         ),
                         "confidence": 74.0,
                         "recommended_action": "Professional review strongly recommended.",
+                        "rule_id": f"mg.allergy_direct.{med_key or _display_name(med).lower().replace(' ', '_')}",
+                        "rule_version": RULE_ENGINE_VERSION,
+                        "rule_verification": "reference_sourced",
                     }
                 )
-            # Related drug class (e.g. penicillin allergy vs amoxicillin)
-            if drug_class and drug_class in substance:
+                continue
+
+            # Related / cross-reactive drug class (e.g. penicillin -> amoxicillin/cephalexin, aspirin -> ibuprofen, sulfa -> bactrim)
+            class_match = False
+            if drug_class:
+                if drug_class in substance or (drug_class == "sulfonamide" and "sulfa" in substance):
+                    class_match = True
+                elif allergy_class and drug_class in ALLERGY_CROSS_REACTIVITY.get(allergy_class, {allergy_class}):
+                    class_match = True
+            if class_match:
                 alerts.append(
                     {
                         "title": f"Related drug-class allergy conflict: {_display_name(med)}",
@@ -300,6 +348,9 @@ def detect_allergy_conflicts(medications: list[dict], allergies: list[dict]) -> 
                         ),
                         "confidence": 68.0,
                         "recommended_action": "Professional review strongly recommended.",
+                        "rule_id": f"mg.allergy_class.{drug_class}",
+                        "rule_version": RULE_ENGINE_VERSION,
+                        "rule_verification": "reference_sourced",
                     }
                 )
     return alerts
@@ -315,9 +366,14 @@ def detect_timing_conflicts(medications: list[dict]) -> list[dict]:
     for key, items in grouped.items():
         if len(items) < 2:
             continue
-        # Discontinued in one doc but active in another
-        statuses = {_status(m) for m in items}
-        if "discontinued" in statuses and any(_active(m) for m in items):
+        discontinued_items = [m for m in items if _status(m) in {"discontinued", "stopped"}]
+        active_items = [m for m in items if _active(m)]
+        if discontinued_items and active_items:
+            disc_dates = [d for m in discontinued_items if (d := m.get("date") or m.get("end_date") or m.get("start_date"))]
+            act_dates = [d for m in active_items if (d := m.get("date") or m.get("start_date"))]
+            # If every dated active prescription strictly precedes a later discontinuation, that is a normal stop.
+            if disc_dates and len(act_dates) == len(active_items) and max(disc_dates) > max(act_dates):
+                continue
             alerts.append(
                 {
                     "title": "Medication marked discontinued but also active",
@@ -409,6 +465,12 @@ def run_all_checks(medications: list[dict], allergies: list[dict]) -> list[dict]
     seen = set()
     unique = []
     for a in alerts:
+        a.setdefault("rule_id", "mg." + a["category"].lower().replace(" ", "_"))
+        a.setdefault("rule_version", RULE_ENGINE_VERSION)
+        a.setdefault(
+            "rule_verification",
+            "heuristic" if a["category"] in {"Missing Information", "Low Confidence"} else "deterministic",
+        )
         key = (a["title"], a["category"])
         if key not in seen:
             seen.add(key)

@@ -8,7 +8,7 @@ import { ThemeProvider } from "../../lib/context/theme-context";
 import { ToastProvider } from "../../lib/context/toast-context";
 import { PatientProvider } from "../../lib/context/patient-context";
 import { MEDICAL_DISCLAIMER } from "../../lib/utils";
-import { ShieldCheck, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { AuthProvider, useAuth } from "../../lib/context/auth-context";
 import { LoginScreen } from "./login-screen";
 

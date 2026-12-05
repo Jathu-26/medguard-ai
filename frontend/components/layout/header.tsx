@@ -1,19 +1,20 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
   Menu,
   UploadCloud,
   ChevronDown,
   UserCheck,
-  Plus,
   Activity,
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
 import { usePatient } from "../../lib/context/patient-context";
+import { useAuth } from "../../lib/context/auth-context";
 import { Button } from "../ui/button";
 import { apiClient } from "../../lib/api-client";
 
@@ -54,42 +55,44 @@ const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
     title: "Ask MedGuard AI",
     subtitle: "Cross-document clinical reasoning with verifiable evidence citations and disclaimers",
   },
+  "/find-professional": {
+    title: "Find Nearby Professional",
+    subtitle: "Deterministic specialty matching and real public directory listings",
+  },
   "/documents": {
     title: "Document Explorer",
     subtitle: "Inspect uploaded medical records, text extraction outputs, and OCR verification",
   },
+  "/admin": {
+    title: "Administration",
+    subtitle: "Manage user roles, legacy patient ownership, worker health, and audit logs",
+  },
   "/settings": {
     title: "System Settings & Configuration",
-    subtitle: "Manage backend connectivity, demo profiles, and healthcare compliance settings",
+    subtitle: "Inspect backend connectivity, demo profiles, and healthcare compliance settings",
   },
 };
 
 export function Header({ onOpenMobile }: { onOpenMobile: () => void }) {
   const pathname = usePathname();
-  const { patients, activePatient, selectPatientById, refreshPatients } = usePatient();
+  const { patients, activePatient, selectPatientById } = usePatient();
+  const { user } = useAuth();
+  const isReviewer = user?.role === "clinical_reviewer";
   const [isPatientDropdownOpen, setIsPatientDropdownOpen] = useState(false);
-  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
-  const [isChecking, setIsChecking] = useState(false);
 
-  const checkHealth = useCallback(async () => {
-    setIsChecking(true);
-    try {
-      await apiClient.getHealth();
-      setApiOnline(true);
-    } catch {
-      setApiOnline(false);
-    } finally {
-      setIsChecking(false);
-    }
-  }, []);
+  const {
+    data: health,
+    isError: healthError,
+    isFetching: isChecking,
+    refetch: checkHealth,
+  } = useQuery({
+    queryKey: ["system-health"],
+    queryFn: () => apiClient.getHealth(),
+    refetchInterval: 10000,
+    retry: false,
+  });
 
-  useEffect(() => {
-    checkHealth();
-    const interval = setInterval(() => {
-      checkHealth();
-    }, 10000);
-    return () => clearInterval(interval);
-  }, [checkHealth]);
+  const apiOnline = !healthError && (health?.status === "ok" || health?.status === "healthy");
 
   const matched =
     PAGE_TITLES[pathname] || {
@@ -125,7 +128,7 @@ export function Header({ onOpenMobile }: { onOpenMobile: () => void }) {
         {/* Backend API Health Status */}
         <button
           type="button"
-          onClick={() => checkHealth()}
+          onClick={() => void checkHealth()}
           title="Click to check backend connectivity status"
           className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer border border-slate-200 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300"
         >
@@ -134,7 +137,7 @@ export function Header({ onOpenMobile }: { onOpenMobile: () => void }) {
               <Activity className="w-3.5 h-3.5 text-sky-500 animate-spin" />
               <span>Checking...</span>
             </>
-          ) : apiOnline === true ? (
+          ) : apiOnline ? (
             <>
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
               <span>Backend Connected</span>
@@ -214,12 +217,14 @@ export function Header({ onOpenMobile }: { onOpenMobile: () => void }) {
         </div>
 
         {/* Quick Upload Button */}
-        <Link href="/upload">
-          <Button size="sm" variant="default" className="gap-1.5 shadow-sm">
-            <UploadCloud className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Upload Record</span>
-          </Button>
-        </Link>
+        {!isReviewer && (
+          <Link href="/upload">
+            <Button size="sm" variant="default" className="gap-1.5 shadow-sm">
+              <UploadCloud className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Upload Record</span>
+            </Button>
+          </Link>
+        )}
       </div>
     </header>
   );

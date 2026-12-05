@@ -20,9 +20,10 @@ def test_legacy_sqlite_upgrade_preserves_rows(monkeypatch, tmp_path):
     engine = create_engine(f"sqlite:///{db_path.as_posix()}")
     columns = {column["name"] for column in inspect(engine).get_columns("patients")}
     assert "owner_id" in columns
+    assert "patient_reviewers" in inspect(engine).get_table_names()
     with engine.connect() as connection:
         assert connection.execute(text("SELECT name FROM patients WHERE id='synthetic-id'")).scalar_one() == "Synthetic Patient"
-        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0004"
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0005"
     engine.dispose()
 
 

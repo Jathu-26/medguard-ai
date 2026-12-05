@@ -164,14 +164,22 @@ def extract_text(path: Path, mime_type: str | None = None) -> tuple[list[str], s
     return pages, method, ocr_used
 
 
+MAX_OCR_PAGES = 30
+
+
 def _ocr_pdf(path: Path) -> list[str]:
-    """Render each PDF page to an image and OCR it."""
+    """Render each PDF page to an image and OCR it (capped at MAX_OCR_PAGES to prevent worker exhaustion)."""
     try:
         import fitz
 
         pages: list[str] = []
         doc = fitz.open(str(path))
-        for page in doc:
+        total = len(doc)
+        if total > MAX_OCR_PAGES:
+            logger.warning("PDF %s has %d pages; capping OCR at %d pages", path.name, total, MAX_OCR_PAGES)
+        for idx, page in enumerate(doc):
+            if idx >= MAX_OCR_PAGES:
+                break
             pix = page.get_pixmap(dpi=200)
             img_bytes = pix.tobytes("png")
             pages.append(_ocr_image_bytes(img_bytes))

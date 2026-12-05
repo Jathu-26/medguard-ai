@@ -1,26 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   FileText,
   CheckCircle2,
-  AlertCircle,
   Loader2,
   Play,
   RotateCw,
   Sparkles,
   ShieldCheck,
-  Zap,
-  Activity,
-  Layers,
   ArrowRight,
 } from "lucide-react";
 import { usePatient } from "../../lib/context/patient-context";
 import { useToast } from "../../lib/context/toast-context";
 import { apiClient } from "../../lib/api-client";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../../components/ui/card";
+import { Card, CardTitle, CardDescription } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
 import { Badge } from "../../components/ui/badge";
@@ -40,7 +36,7 @@ const PIPELINE_STAGES = [
 
 export default function ProcessingPage() {
   const { activePatient } = usePatient();
-  const { success, error } = useToast();
+  const { success, error, warning } = useToast();
   const queryClient = useQueryClient();
 
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
@@ -48,6 +44,18 @@ export default function ProcessingPage() {
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [currentStageName, setCurrentStageName] = useState<string>("Ready");
   const [progressPercent, setProgressPercent] = useState<number>(0);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopPolling = () => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => stopPolling();
+  }, []);
 
   const { data: documents = [], isLoading } = useQuery({
     queryKey: ["documents", activePatient?.id],
@@ -56,22 +64,23 @@ export default function ProcessingPage() {
   });
 
   const handleRunPipeline = async (docId: string) => {
+    stopPolling();
     setSelectedDocId(docId);
     setIsProcessing(true);
     setActiveStageIndex(0);
     setProgressPercent(10);
-    setCurrentStageName("Reading document");
+    setCurrentStageName("Queued for worker");
 
     try {
       const resp = await apiClient.processDocument(docId);
       const jobId = resp.job_id;
 
       // Poll background processing job status
-      const pollInterval = setInterval(async () => {
+      pollRef.current = setInterval(async () => {
         try {
           const job = await apiClient.getProcessingJob(jobId);
           if (job.overall_progress) {
-            setProgressPercent(Math.max(progressPercent, Math.round(job.overall_progress)));
+            setProgressPercent((prev) => Math.max(prev, Math.round(job.overall_progress)));
           }
           if (job.current_stage) {
             setCurrentStageName(job.current_stage);
@@ -86,7 +95,7 @@ export default function ProcessingPage() {
           }
 
           if (job.status === "completed") {
-            clearInterval(pollInterval);
+            stopPolling();
             setIsProcessing(false);
             setProgressPercent(100);
             setActiveStageIndex(PIPELINE_STAGES.length - 1);
@@ -98,20 +107,30 @@ export default function ProcessingPage() {
             queryClient.invalidateQueries({ queryKey: ["medications"] });
             queryClient.invalidateQueries({ queryKey: ["lab-trends"] });
             success("Processing Complete", "Clinical rule engine and patient analytics successfully updated.");
-          } else if (job.status === "failed") {
-            clearInterval(pollInterval);
+          } else if (job.status === "needs_review") {
+            stopPolling();
             setIsProcessing(false);
+            setProgressPercent(100);
+            setCurrentStageName("Needs Clinician Review");
+            queryClient.invalidateQueries({ queryKey: ["documents"] });
+            queryClient.invalidateQueries({ queryKey: ["overview"] });
+            warning("Manual Review Required", job.error_message || "No readable text could be extracted from this document.");
+          } else if (job.status === "failed") {
+            stopPolling();
+            setIsProcessing(false);
+            setCurrentStageName("Failed");
             error("Processing Failed", job.error_message || "Document processing failed.");
           }
-        } catch (pollErr: any) {
-          clearInterval(pollInterval);
+        } catch (pollErr: unknown) {
+          stopPolling();
           setIsProcessing(false);
-          error("Processing Status Error", pollErr.message);
+          error("Processing Status Error", (pollErr as Error)?.message || "Could not poll job status");
         }
       }, 500);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsProcessing(false);
-      error("Processing Failed", err?.response?.data?.detail || err.message);
+      const detail = (err as { response?: { data?: { detail?: string } }; message?: string })?.response?.data?.detail || (err as Error)?.message || "Processing failed";
+      error("Processing Failed", detail);
     }
   };
 
@@ -273,7 +292,6 @@ export default function ProcessingPage() {
             {PIPELINE_STAGES.map((stage, idx) => {
               const isCompleted = idx < activeStageIndex || activeStageIndex === PIPELINE_STAGES.length - 1;
               const isCurrent = idx === activeStageIndex && isProcessing;
-              const isUpcoming = idx > activeStageIndex;
 
               return (
                 <div

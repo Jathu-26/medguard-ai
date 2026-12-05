@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
   ShieldAlert,
   LayoutDashboard,
@@ -15,12 +16,14 @@ import {
   MessageSquareText,
   Files,
   Settings,
-  Sparkles,
   Sun,
   Moon,
   Database,
   Activity,
+  MapPin,
+  Cpu,
 } from "lucide-react";
+import { apiClient } from "../../lib/api-client";
 import { usePatient } from "../../lib/context/patient-context";
 import { useTheme } from "../../lib/context/theme-context";
 import { useAuth } from "../../lib/context/auth-context";
@@ -30,11 +33,13 @@ const NAV_ITEMS = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
   { name: "Patients", href: "/patients", icon: Users },
   { name: "Upload Documents", href: "/upload", icon: UploadCloud },
+  { name: "Processing Pipeline", href: "/processing", icon: Cpu },
   { name: "Medical Timeline", href: "/timeline", icon: Clock },
   { name: "Medications", href: "/medications", icon: Pill },
   { name: "Safety Alerts", href: "/alerts", icon: AlertTriangle },
   { name: "Lab Trends", href: "/lab-trends", icon: LineChart },
   { name: "Ask AI", href: "/chat", icon: MessageSquareText },
+  { name: "Find Professional", href: "/find-professional", icon: MapPin },
   { name: "Documents", href: "/documents", icon: Files },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
@@ -42,8 +47,15 @@ const NAV_ITEMS = [
 export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
   const pathname = usePathname();
   const { activePatient, loadDemoPatient, isDemoLoading } = usePatient();
-  const { isDark, setTheme, theme } = useTheme();
+  const { isDark, setTheme } = useTheme();
   const { user } = useAuth();
+  const { data: health, isError: healthError } = useQuery({
+    queryKey: ["system-health"],
+    queryFn: () => apiClient.getHealth(),
+    refetchInterval: 30000,
+    retry: false,
+  });
+  const isOnline = !healthError && (health?.status === "ok" || health?.status === "healthy");
 
   return (
     <aside className="flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-200/80 dark:border-slate-800/80 w-64 md:w-72 shrink-0 transition-colors duration-200 select-none">
@@ -107,7 +119,7 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
 
       {/* Navigation List */}
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
-        {[...NAV_ITEMS.filter((item) => user?.role !== "clinical_reviewer" || item.href !== "/upload"), ...(user?.role === "administrator" ? [{ name: "Administration", href: "/admin", icon: Users }] : [])].map((item) => {
+        {[...NAV_ITEMS.filter((item) => user?.role !== "clinical_reviewer" || (item.href !== "/upload" && item.href !== "/processing")), ...(user?.role === "administrator" ? [{ name: "Administration", href: "/admin", icon: Users }] : [])].map((item) => {
           const Icon = item.icon;
           const isActive =
             pathname === item.href ||
@@ -157,9 +169,9 @@ export function Sidebar({ onCloseMobile }: { onCloseMobile?: () => void }) {
         {/* Theme Toggle & Status */}
         <div className="flex items-center justify-between px-2 pt-1">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className={`w-2 h-2 rounded-full ${isOnline ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} />
             <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-              System Online
+              {isOnline ? "Backend Online" : "Backend Offline"}
             </span>
           </div>
           <button

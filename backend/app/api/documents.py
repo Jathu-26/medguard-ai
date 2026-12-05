@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, Request
 from app.core.auth import audit, current_user
+from app.core.rate_limit import check_rate_limit
+from app.core.security import sanitize_filename
 from app.models.auth import User
 from fastapi.responses import FileResponse, Response
 from app.core.storage import open_bytes
@@ -27,6 +29,7 @@ async def upload_documents(
     user: User = Depends(current_user),
 ):
     patient = patient_service.get_patient_or_404(db, patient_id)
+    check_rate_limit("document_upload", user.id, limit=30, window_seconds=60)
     created = []
     for file in files:
         document_service.validate_upload(file)
@@ -40,7 +43,7 @@ async def upload_documents(
 
 
 @router.get("/patients/{patient_id}/documents", response_model=list[DocumentOut])
-def list_documents(patient_id: str, db: Session = Depends(get_db)):
+def list_documents(patient_id: str, q: str | None = None, db: Session = Depends(get_db)):
     patient_service.get_patient_or_404(db, patient_id)
     docs = (
         db.query(MedicalDocument)
@@ -48,12 +51,15 @@ def list_documents(patient_id: str, db: Session = Depends(get_db)):
         .order_by(MedicalDocument.created_at.desc())
         .all()
     )
-    return [document_service.to_out(d) for d in docs]
+    if q and q.strip():
+        docs = [d for d in docs if document_service.document_matches_query(db, d, q)]
+    # Keep list payloads lean (500-char preview); full text is served via /documents/{id} and /documents/{id}/pages
+    return [document_service.to_out(d, db, max_text_chars=500) for d in docs]
 
 
 @router.get("/documents/{document_id}", response_model=DocumentOut)
 def get_document(document_id: str, db: Session = Depends(get_db)):
-    return document_service.to_out(document_service.get_document_or_404(db, document_id))
+    return document_service.to_out(document_service.get_document_or_404(db, document_id), db)
 
 
 @router.get("/documents/{document_id}/file")
@@ -62,21 +68,22 @@ def get_document_file(document_id: str, request: Request, db: Session = Depends(
     if not doc.stored_path or not Path(doc.stored_path).exists():
         raise HTTPException(status_code=404, detail="File not found on server")
     audit(db, request, "document_download", user.id, "document", document_id)
+    safe_download_name = sanitize_filename(doc.original_name or "document")
     if Path(doc.stored_path).suffix.lower() == ".enc":
         try:
             content = open_bytes(Path(doc.stored_path).read_bytes())
         except (RuntimeError, ValueError) as exc:
             raise HTTPException(503, "Document encryption key is unavailable") from exc
-        return Response(content=content, media_type=doc.mime_type or "application/octet-stream", headers={"Content-Disposition": f'attachment; filename="{doc.original_name}"'})
+        return Response(content=content, media_type=doc.mime_type or "application/octet-stream", headers={"Content-Disposition": f'attachment; filename="{safe_download_name}"'})
     return FileResponse(
         path=doc.stored_path,
         media_type=doc.mime_type or "application/octet-stream",
-        filename=doc.original_name,
+        filename=safe_download_name,
     )
 
 
 @router.get("/documents/{document_id}/pages")
-def get_document_pages(document_id: str, db: Session = Depends(get_db)):
+def get_document_pages(document_id: str, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     doc = document_service.get_document_or_404(db, document_id)
     pages = (
         db.query(DocumentPage)
@@ -84,6 +91,7 @@ def get_document_pages(document_id: str, db: Session = Depends(get_db)):
         .order_by(DocumentPage.page_number)
         .all()
     )
+    audit(db, request, "phi_read_document_pages", user.id, "document", document_id)
     return [
         {"page_number": p.page_number, "text": p.text, "method": p.method, "confidence": p.confidence}
         for p in pages
@@ -119,6 +127,7 @@ def process_document_endpoint(
 @router.post("/patients/{patient_id}/process-all", response_model=list[ProcessResponse])
 def process_all_patient_documents(
     patient_id: str,
+    request: Request,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ):
@@ -127,6 +136,7 @@ def process_all_patient_documents(
     responses = []
     for doc in docs:
         job = enqueue(db, doc, user.id)
+        audit(db, request, "document_process", user.id, "document", doc.id)
         responses.append(ProcessResponse(job_id=job.id, status=job.status))
     return responses
 

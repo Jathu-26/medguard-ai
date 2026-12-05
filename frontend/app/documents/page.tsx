@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -8,20 +8,16 @@ import {
   UploadCloud,
   Search,
   Eye,
-  Download,
   Trash2,
   RotateCw,
-  CheckCircle2,
-  AlertCircle,
   ExternalLink,
-  ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { usePatient } from "../../lib/context/patient-context";
+import { useAuth } from "../../lib/context/auth-context";
 import { useToast } from "../../lib/context/toast-context";
 import { apiClient } from "../../lib/api-client";
 import { Document } from "../../lib/types";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../../components/ui/card";
+import { Card } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Badge } from "../../components/ui/badge";
@@ -35,22 +31,36 @@ import {
 
 export default function DocumentsPage() {
   const { activePatient, refreshPatients } = usePatient();
+  const { user } = useAuth();
+  const isReviewer = user?.role === "clinical_reviewer";
   const { success, error } = useToast();
   const queryClient = useQueryClient();
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedDoc, setSelectedDoc] = useState<Document | null>(null);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [inspectDoc, setInspectDoc] = useState<Document | null>(null);
   const [deletingDoc, setDeletingDoc] = useState<Document | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   async function downloadDocument(doc: Document) {
     try { await apiClient.downloadDocument(doc.id, doc.original_name); }
     catch { error("Download failed", "Could not download this document."); }
   }
 
-  const { data: documents = [], isLoading, refetch } = useQuery({
-    queryKey: ["documents", activePatient?.id],
-    queryFn: () => (activePatient ? apiClient.listDocuments(activePatient.id) : []),
+  const { data: documents = [], isLoading } = useQuery({
+    queryKey: ["documents", activePatient?.id, debouncedSearch],
+    queryFn: () => (activePatient ? apiClient.listDocuments(activePatient.id, debouncedSearch) : []),
     enabled: !!activePatient,
+  });
+
+  const { data: inspectPages = [], isLoading: isPagesLoading } = useQuery({
+    queryKey: ["document-pages", inspectDoc?.id],
+    queryFn: () => (inspectDoc ? apiClient.getDocumentPages(inspectDoc.id) : []),
+    enabled: !!inspectDoc,
   });
 
   const deleteMutation = useMutation({
@@ -62,22 +72,49 @@ export default function DocumentsPage() {
       success("Document Deleted", "Document record and extracted items removed.");
       setDeletingDoc(null);
     },
-    onError: (err: any) => {
-      error("Delete Failed", err?.response?.data?.detail || err.message);
+    onError: (err: unknown) => {
+      const detail =
+        (err as { response?: { data?: { detail?: string } }; message?: string })?.response?.data?.detail ||
+        (err as Error)?.message ||
+        "Delete failed";
+      error("Delete Failed", detail);
     },
   });
 
   const reprocessMutation = useMutation({
-    mutationFn: (id: string) => apiClient.processDocument(id),
-    onSuccess: () => {
+    mutationFn: async (id: string) => {
+      const queued = await apiClient.processDocument(id);
+      // Poll briefly to see if a running worker completes the job right away
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        const job = await apiClient.getProcessingJob(queued.job_id);
+        if (job.status === "completed" || job.status === "needs_review" || job.status === "failed") {
+          return job;
+        }
+      }
+      return { id: queued.job_id, status: queued.status, error_message: null };
+    },
+    onSuccess: (job) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["document-pages"] });
+      queryClient.invalidateQueries({ queryKey: ["overview"] });
       queryClient.invalidateQueries({ queryKey: ["alerts"] });
       queryClient.invalidateQueries({ queryKey: ["timeline"] });
       queryClient.invalidateQueries({ queryKey: ["medications"] });
-      success("Reprocessing Complete", "Document re-analyzed with updated clinical rules.");
+      queryClient.invalidateQueries({ queryKey: ["lab-trends"] });
+      if (job.status === "completed") {
+        success("Reprocessing Complete", "Document re-analyzed with updated clinical rules.");
+      } else if (job.status === "needs_review") {
+        error("Needs Manual Review", job.error_message || "Document could not be fully extracted.");
+      } else if (job.status === "failed") {
+        error("Reprocess Failed", job.error_message || "Document processing failed.");
+      } else {
+        success("Queued for Worker", "Document processing job queued. Check the Processing Pipeline page for live progress.");
+      }
     },
-    onError: (err: any) => {
-      error("Reprocess Failed", err?.response?.data?.detail || err.message);
+    onError: (err: unknown) => {
+      const message = (err as { response?: { data?: { detail?: string } }; message?: string })?.response?.data?.detail || (err as Error)?.message || "Reprocess failed";
+      error("Reprocess Failed", message);
     },
   });
 
@@ -100,14 +137,7 @@ export default function DocumentsPage() {
     );
   }
 
-  const filteredDocs = documents.filter((d) => {
-    const q = searchQuery.toLowerCase();
-    return (
-      d.original_name.toLowerCase().includes(q) ||
-      (d.classification && d.classification.toLowerCase().includes(q)) ||
-      (d.extracted_text && d.extracted_text.toLowerCase().includes(q))
-    );
-  });
+  const filteredDocs = documents;
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
@@ -122,12 +152,14 @@ export default function DocumentsPage() {
           </p>
         </div>
 
-        <Link href="/upload">
-          <Button size="sm" variant="default" className="text-xs gap-1.5 shadow-sm">
-            <UploadCloud className="w-3.5 h-3.5" />
-            <span>Upload New Document</span>
-          </Button>
-        </Link>
+        {!isReviewer && (
+          <Link href="/upload">
+            <Button size="sm" variant="default" className="text-xs gap-1.5 shadow-sm">
+              <UploadCloud className="w-3.5 h-3.5" />
+              <span>Upload New Document</span>
+            </Button>
+          </Link>
+        )}
       </div>
 
       {/* Search Input */}
@@ -150,7 +182,9 @@ export default function DocumentsPage() {
       ) : filteredDocs.length > 0 ? (
         <div className="space-y-3">
           {filteredDocs.map((doc) => {
-            const conf = doc.ocr_confidence ? confidenceScorePercent(doc.ocr_confidence) : 92;
+            const rawConf = doc.overall_confidence ?? doc.ocr_confidence ?? 0;
+            const hasConf = rawConf > 0;
+            const conf = hasConf ? confidenceScorePercent(rawConf) : null;
 
             return (
               <Card
@@ -172,13 +206,19 @@ export default function DocumentsPage() {
                         <Badge variant="teal" className="text-[10px]">
                           {doc.classification || "Medical Record"}
                         </Badge>
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${confidenceColor(
-                            doc.ocr_confidence || 0.9
-                          )}`}
-                        >
-                          {conf}% OCR Conf
-                        </span>
+                        {conf !== null ? (
+                          <span
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${confidenceColor(
+                              rawConf
+                            )}`}
+                          >
+                            {conf}% Confidence
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-500">
+                            Confidence Pending
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-3 text-xs text-slate-500">
@@ -203,16 +243,18 @@ export default function DocumentsPage() {
                       <span>Inspect OCR</span>
                     </Button>
 
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => reprocessMutation.mutate(doc.id)}
-                      isLoading={reprocessMutation.isPending && reprocessMutation.variables === doc.id}
-                      className="text-xs h-8 p-2"
-                      title="Re-run OCR & Rules"
-                    >
-                      <RotateCw className="w-3.5 h-3.5" />
-                    </Button>
+                    {!isReviewer && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => reprocessMutation.mutate(doc.id)}
+                        isLoading={reprocessMutation.isPending && reprocessMutation.variables === doc.id}
+                        className="text-xs h-8 p-2"
+                        title="Re-run OCR & Rules"
+                      >
+                        <RotateCw className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
 
                     <button
                       type="button"
@@ -223,14 +265,16 @@ export default function DocumentsPage() {
                       <ExternalLink className="w-3.5 h-3.5" />
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setDeletingDoc(doc)}
-                      className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors"
-                      title="Delete Document"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {!isReviewer && (
+                      <button
+                        type="button"
+                        onClick={() => setDeletingDoc(doc)}
+                        className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors"
+                        title="Delete Document"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </Card>
@@ -270,18 +314,37 @@ export default function DocumentsPage() {
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          <div className="flex items-center justify-between text-xs text-slate-500 border-b border-slate-100 dark:border-slate-800 pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 border-b border-slate-100 dark:border-slate-800 pb-2">
             <span>Size: {formatBytes(inspectDoc?.size_bytes)}</span>
             <span>Uploaded: {formatDate(inspectDoc?.created_at)}</span>
-            <span>OCR Confidence: {confidenceScorePercent(inspectDoc?.ocr_confidence || 0.9)}%</span>
+            <span>Method: {inspectDoc?.text_extraction_method || (inspectDoc?.ocr_used ? "OCR" : "Pending")}</span>
+            <span>
+              Confidence:{" "}
+              {(inspectDoc?.overall_confidence ?? 0) > 0
+                ? `${confidenceScorePercent(inspectDoc?.overall_confidence)}%`
+                : "Pending"}
+            </span>
           </div>
 
           <div className="space-y-1">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Raw Extracted Text Stream:
+              Extracted Document Pages ({inspectPages.length}):
             </span>
-            <div className="max-h-80 overflow-y-auto p-4 rounded-xl bg-slate-900 text-slate-200 font-mono text-xs leading-relaxed whitespace-pre-wrap selection:bg-sky-600">
-              {inspectDoc?.extracted_text || "No text could be extracted or document is pending OCR."}
+            <div className="max-h-80 overflow-y-auto p-4 rounded-xl bg-slate-900 text-slate-200 font-mono text-xs leading-relaxed whitespace-pre-wrap selection:bg-sky-600 space-y-4">
+              {isPagesLoading ? (
+                <span className="text-slate-400">Loading extracted pages…</span>
+              ) : inspectPages.length > 0 ? (
+                inspectPages.map((page) => (
+                  <div key={page.page_number} className="space-y-1 border-b border-slate-800 pb-3 last:border-b-0 last:pb-0">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                      Page {page.page_number} · {page.method || "text"} · {confidenceScorePercent(page.confidence)}% conf
+                    </div>
+                    <div>{page.text || "(Empty page)"}</div>
+                  </div>
+                ))
+              ) : (
+                inspectDoc?.extracted_text || "No text could be extracted or document is pending processing."
+              )}
             </div>
           </div>
         </div>

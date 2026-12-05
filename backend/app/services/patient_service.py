@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
+from pathlib import Path
 
 from fastapi import HTTPException
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from app.models import MedicalDocument, Patient
+from app.core.config import get_settings
+from app.models import MedicalDocument, Patient, PatientReviewer
 from app.schemas.patient import PatientCreate, PatientOut
 
 
@@ -29,8 +33,12 @@ def create_patient(db: Session, payload: PatientCreate, owner_id: str | None = N
 
 def list_patients(db: Session, user=None) -> list[PatientOut]:
     query = db.query(Patient)
-    if user is not None and user.role != "administrator":
-        query = query.filter(Patient.owner_id == user.id)
+    if user is not None:
+        if user.role == "clinical_reviewer":
+            assigned_ids = db.query(PatientReviewer.patient_id).filter(PatientReviewer.reviewer_id == user.id)
+            query = query.filter(or_(Patient.owner_id == user.id, Patient.id.in_(assigned_ids)))
+        elif user.role != "administrator":
+            query = query.filter(Patient.owner_id == user.id)
     patients = query.order_by(Patient.created_at.desc()).all()
     return [to_out(db, p) for p in patients]
 
@@ -57,6 +65,19 @@ def update_patient(db: Session, patient_id: str, payload: PatientCreate) -> Pati
 
 def delete_patient(db: Session, patient_id: str) -> None:
     patient = get_patient_or_404(db, patient_id)
+    docs = db.query(MedicalDocument).filter(MedicalDocument.patient_id == patient_id).all()
+    upload_root = get_settings().upload_path.resolve()
+    for doc in docs:
+        if doc.stored_path:
+            try:
+                stored = Path(doc.stored_path).resolve()
+                if stored.is_relative_to(upload_root) and stored.exists():
+                    os.remove(stored)
+            except (OSError, ValueError):
+                pass
+    patient_dir = (upload_root / patient_id).resolve()
+    if patient_dir.is_relative_to(upload_root) and patient_dir.exists():
+        shutil.rmtree(patient_dir, ignore_errors=True)
     db.delete(patient)
     db.commit()
 

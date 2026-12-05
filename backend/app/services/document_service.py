@@ -1,13 +1,14 @@
 """Document upload and storage service."""
 from __future__ import annotations
 
-import os
 import io
+import os
 import subprocess
 from pathlib import Path
 from PIL import Image, UnidentifiedImageError
 
 from fastapi import HTTPException, UploadFile
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -19,10 +20,8 @@ from app.core.security import (
     sanitize_filename,
     safe_path,
 )
-from app.models import MedicalDocument, Patient
+from app.models import DocumentPage, MedicalDocument, Patient
 from app.schemas.document import DocumentOut
-
-settings = get_settings()
 
 
 def validate_upload(file: UploadFile) -> None:
@@ -47,6 +46,7 @@ def store_upload(file: UploadFile, patient_id: str) -> tuple[Path, str, str, int
 
     Returns (stored_path, storage_name, original_name, size_bytes).
     """
+    settings = get_settings()
     content = file.file.read(settings.max_upload_bytes + 1)
     size = len(content)
     if size > settings.max_upload_bytes:
@@ -90,7 +90,10 @@ def store_upload(file: UploadFile, patient_id: str) -> tuple[Path, str, str, int
     stored_path = safe_path(upload_dir, storage_name)
     with stored_path.open("xb") as destination:
         destination.write(seal(content))
-    os.chmod(stored_path, 0o600)
+    try:
+        os.chmod(stored_path, 0o600)
+    except OSError:
+        pass
     return stored_path, storage_name, original, size
 
 
@@ -136,7 +139,40 @@ def delete_document(db: Session, document_id: str) -> None:
     db.commit()
 
 
-def to_out(doc: MedicalDocument) -> DocumentOut:
+def _get_extracted_text(db: Session | None, doc: MedicalDocument, max_chars: int = 20000) -> str | None:
+    if db is None:
+        return None
+    pages = (
+        db.query(DocumentPage.text)
+        .filter(DocumentPage.document_id == doc.id)
+        .order_by(DocumentPage.page_number)
+        .all()
+    )
+    combined = "\n\n".join(text.strip() for (text,) in pages if text and text.strip()).strip()
+    if not combined:
+        return None
+    return combined[:max_chars]
+
+
+def document_matches_query(db: Session, doc: MedicalDocument, needle: str) -> bool:
+    """Case-insensitive match against metadata or full extracted page text."""
+    lower = needle.strip().lower()
+    if not lower:
+        return True
+    if lower in (doc.original_name or "").lower() or lower in (doc.classification or "").lower():
+        return True
+    matched_page = (
+        db.query(DocumentPage.id)
+        .filter(
+            DocumentPage.document_id == doc.id,
+            func.lower(DocumentPage.text).contains(lower),
+        )
+        .first()
+    )
+    return matched_page is not None
+
+
+def to_out(doc: MedicalDocument, db: Session | None = None, max_text_chars: int = 20000) -> DocumentOut:
     return DocumentOut(
         id=doc.id,
         patient_id=doc.patient_id,
@@ -154,5 +190,6 @@ def to_out(doc: MedicalDocument) -> DocumentOut:
         error_message=doc.error_message,
         text_extraction_method=doc.text_extraction_method,
         ocr_used=doc.ocr_used,
+        extracted_text=_get_extracted_text(db, doc, max_chars=max_text_chars),
         created_at=doc.created_at,
     )

@@ -34,10 +34,22 @@ class Settings(BaseSettings):
             return True
         return value
 
+    @field_validator("allow_public_registration", mode="before")
+    @classmethod
+    def parse_optional_bool(cls, value):
+        """Treat blank env strings (e.g. ALLOW_PUBLIC_REGISTRATION=) as unset (None)."""
+        if isinstance(value, str) and value.strip() == "":
+            return None
+        return value
+
     # Database
     database_url: str = "sqlite:///./medguard.db"
     auth_secret: str = ""
     auth_cookie_secure: bool = False
+    trusted_proxy_ips: str = "127.0.0.1,::1"
+    allow_public_registration: bool | None = None
+    registration_invite_code: str = ""
+    redact_phi_for_ai: bool = True
 
     # Directories
     upload_dir: str = "uploads"
@@ -53,6 +65,7 @@ class Settings(BaseSettings):
     semantic_retrieval_enabled: bool = False
 
     vector_database_url: str = ""
+    drug_interaction_api_url: str = ""
     drug_interaction_api_key: str = ""
     nominatim_base_url: str = "https://nominatim.openstreetmap.org/search"
     overpass_api_url: str = "https://overpass-api.de/api/interpreter"
@@ -72,6 +85,16 @@ class Settings(BaseSettings):
         if self.cors_origins.strip() == "*":
             raise ValueError("Wildcard CORS is not permitted")
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def trusted_proxies(self) -> set[str]:
+        return {ip.strip() for ip in self.trusted_proxy_ips.split(",") if ip.strip()}
+
+    @property
+    def public_registration_enabled(self) -> bool:
+        if self.allow_public_registration is not None:
+            return self.allow_public_registration
+        return self.environment.lower() != "production"
 
     def validate_runtime(self) -> None:
         if len(self.auth_secret) < 32:
@@ -113,4 +136,3 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
-

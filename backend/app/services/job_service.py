@@ -2,10 +2,11 @@
 import json
 import logging
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from sqlalchemy import or_, update
 from sqlalchemy.orm import Session
 from app.models import MedicalDocument, ProcessingJob, WorkerHeartbeat
+from app.models.base import utcnow
 from app.models.auth import AuditLog
 from app.services.analytics_service import build_timeline_events
 from app.services.processing_service import process_document, rerun_rules_for_patient
@@ -29,7 +30,7 @@ def enqueue(db: Session, doc: MedicalDocument, requested_by: str | None = None) 
 
 
 def recover_stale(db: Session, now: datetime | None = None) -> int:
-    now = now or datetime.utcnow()
+    now = now or utcnow()
     stale = db.query(ProcessingJob).filter(ProcessingJob.status == "processing", ProcessingJob.lease_until < now).all()
     for job in stale:
         job.worker_id = None
@@ -46,7 +47,7 @@ def recover_stale(db: Session, now: datetime | None = None) -> int:
 
 
 def claim_next(db: Session, worker_id: str, now: datetime | None = None) -> ProcessingJob | None:
-    now = now or datetime.utcnow()
+    now = now or utcnow()
     recover_stale(db, now)
     candidates = db.query(ProcessingJob.id).filter(
         ProcessingJob.status == "queued",
@@ -77,7 +78,7 @@ def run_one(db: Session, worker_id: str | None = None) -> ProcessingJob | None:
         def progress(stage: str, percent: float) -> None:
             job.current_stage = stage
             job.overall_progress = round(percent, 1)
-            job.lease_until = datetime.utcnow() + timedelta(minutes=LEASE_MINUTES)
+            job.lease_until = utcnow() + timedelta(minutes=LEASE_MINUTES)
             heartbeat(db, worker_id, job.id, commit=False)
             stages = json.loads(job.stages or "[]")
             if stage not in stages:
@@ -103,7 +104,7 @@ def run_one(db: Session, worker_id: str | None = None) -> ProcessingJob | None:
         job = db.get(ProcessingJob, job.id)
         if job.attempts < job.max_attempts:
             job.status = "queued"
-            job.next_run_at = datetime.utcnow() + timedelta(seconds=min(300, 2 ** job.attempts * 5))
+            job.next_run_at = utcnow() + timedelta(seconds=min(300, 2 ** job.attempts * 5))
         else:
             job.status = "failed"
         job.error_message = "Document processing failed; review the document or retry later"
@@ -120,7 +121,7 @@ def heartbeat(db: Session, worker_id: str, job_id: str | None = None, commit: bo
     if row is None:
         row = WorkerHeartbeat(worker_id=worker_id)
         db.add(row)
-    row.last_seen = datetime.utcnow()
+    row.last_seen = utcnow()
     row.current_job_id = job_id
     if commit:
         db.commit()

@@ -6,13 +6,16 @@ from collections import defaultdict
 
 from sqlalchemy.orm import Session
 
+from app.medical_rules.normalisation import convert_lab_value, normalise_lab_test
 from app.models import (
     Allergy,
     DiagnosisMention,
+    DocumentPage,
     LabResult,
     MedicalDocument,
     MedicalVisit,
     Medication,
+    Patient,
     SafetyAlert,
     TimelineEvent,
 )
@@ -28,19 +31,31 @@ def get_overview(db: Session, patient_id: str) -> OverviewOut:
     alerts = db.query(SafetyAlert).filter(SafetyAlert.patient_id == patient_id, SafetyAlert.active.is_(True)).all()
 
     active_meds = [m for m in meds if (m.status or "").lower() in {"", "active", "current", "ongoing", "continue"}]
-    abnormal = [l for l in labs if l.status in {"High", "Critical", "Low"}]
-    high = [a for a in alerts if a.risk_level in {"High", "Critical"}]
-    medium = [a for a in alerts if a.risk_level == "Medium"]
-    low = [a for a in alerts if a.risk_level in {"Low", "Informational"}]
+    abnormal = [l for l in labs if (l.status or "").lower() in {"high", "critical", "low", "abnormal"}]
+    high = [a for a in alerts if (a.risk_level or "").lower() in {"high", "critical"}]
+    medium = [a for a in alerts if (a.risk_level or "").lower() in {"medium", "moderate"}]
+    low = [a for a in alerts if (a.risk_level or "").lower() in {"low", "informational"}]
 
     confidences = [d.overall_confidence for d in docs if d.overall_confidence]
     avg_conf = round(sum(confidences) / len(confidences), 1) if confidences else 0.0
+
+    allergy_names = {a.substance for a in allergies if a.substance}
+    patient = db.get(Patient, patient_id)
+    if patient and patient.known_allergies:
+        try:
+            parsed = json.loads(patient.known_allergies)
+            if isinstance(parsed, list):
+                allergy_names.update(str(item).strip() for item in parsed if str(item).strip())
+            elif isinstance(parsed, str) and parsed.strip():
+                allergy_names.add(parsed.strip())
+        except (ValueError, TypeError):
+            allergy_names.update(part.strip() for part in patient.known_allergies.split(",") if part.strip())
 
     return OverviewOut(
         total_documents=len(docs),
         total_visits=visits,
         current_medications=len(active_meds),
-        known_allergies=sorted({a.substance for a in allergies}),
+        known_allergies=sorted(allergy_names),
         abnormal_lab_results=len(abnormal),
         high_risk_warnings=len(high),
         medium_risk_warnings=len(medium),
@@ -134,24 +149,47 @@ def calculate_lab_trends(db: Session, patient_id: str) -> list[dict]:
 
     trends = []
     for name, items in grouped.items():
+        norm_meta = normalise_lab_test(name)
+        target_unit = norm_meta.get("unit") or next((lab.unit for lab in items if lab.unit), None)
         points = []
+        mixed_units = False
         for lab in items:
             doc = db.get(MedicalDocument, lab.document_id) if lab.document_id else None
+            conv_val, conv_unit, compatible = convert_lab_value(name, lab.value, lab.unit, target_unit)
+            if not compatible:
+                mixed_units = True
+            ref_min = lab.reference_min
+            ref_max = lab.reference_max
+            if compatible:
+                if ref_min is None and norm_meta.get("ref_min") is not None:
+                    ref_min = float(norm_meta["ref_min"])
+                if ref_max is None and norm_meta.get("ref_max") is not None:
+                    ref_max = float(norm_meta["ref_max"])
             points.append(
                 LabTrendPoint(
                     date=lab.date,
-                    value=lab.value,
+                    value=conv_val,
                     text_value=lab.text_value,
-                    unit=lab.unit,
-                    reference_min=lab.reference_min,
-                    reference_max=lab.reference_max,
+                    unit=conv_unit,
+                    reference_min=ref_min,
+                    reference_max=ref_max,
                     status=lab.status,
                     source_document=doc.original_name if doc else None,
                     confidence=lab.confidence,
                 )
             )
-        trend, explanation, trend_direction = compute_trend(name, points)
+        if mixed_units:
+            trend = "Mixed units — manual review required"
+            trend_direction = "insufficient data"
+            explanation = (
+                f"{name} has recorded values in incompatible units; automatic numeric trend comparison "
+                "was skipped to prevent clinical misinterpretation. Please review original reports."
+            )
+        else:
+            trend, explanation, trend_direction = compute_trend(name, points)
         last_point = points[-1] if points else None
+        normal_min = next((p.reference_min for p in reversed(points) if p.reference_min is not None), None)
+        normal_max = next((p.reference_max for p in reversed(points) if p.reference_max is not None), None)
         trends.append(
             {
                 "test_name": name,
@@ -161,7 +199,9 @@ def calculate_lab_trends(db: Session, patient_id: str) -> list[dict]:
                 "trend_direction": trend_direction,
                 "status": last_point.status if last_point else "Unknown range",
                 "current_value": last_point.value if last_point else None,
-                "unit": last_point.unit if last_point else "",
+                "unit": (target_unit if not mixed_units else (last_point.unit if last_point else "")) or "",
+                "normal_range_min": normal_min,
+                "normal_range_max": normal_max,
                 "explanation": explanation,
                 "statuses": [p.status or "Unknown range" for p in points],
             }
@@ -204,13 +244,13 @@ def compute_trend(test_name: str, points: list[LabTrendPoint]) -> tuple[str, str
         trend_direction = "fluctuating"
 
     # Range crossing
-    last_status = values[-1][1]
-    first_status = values[0][1]
+    last_status = (values[-1][1] or "").lower()
+    first_status = (values[0][1] or "").lower()
     moved_into_abnormal = (
-        last_status in {"High", "Low", "Critical", "abnormal"} and first_status in {"Normal", "Unknown range", None, "normal"}
+        last_status in {"high", "low", "critical", "abnormal"} and first_status in {"normal", "unknown range", ""}
     )
     moved_toward_normal = (
-        last_status in {"Normal", None, "normal"} and first_status in {"High", "Low", "Critical", "abnormal"}
+        last_status in {"normal", ""} and first_status in {"high", "low", "critical", "abnormal"}
     )
 
     parts = []
@@ -239,33 +279,18 @@ def build_timeline_events(db: Session, patient_id: str) -> None:
 
     visits = db.query(MedicalVisit).filter(MedicalVisit.patient_id == patient_id).all()
     for visit in visits:
-        # Scope medications strictly to this visit/document
-        meds = (
-            db.query(Medication)
-            .filter(Medication.visit_id == visit.id)
-            .all()
+        meds = db.query(Medication).filter(Medication.visit_id == visit.id).all()
+        labs = (
+            db.query(LabResult).filter(LabResult.document_id == visit.document_id).all()
+            if visit.document_id
+            else []
         )
-        # Scope labs strictly to this visit's document
-        labs = []
-        if visit.document_id:
-            labs = (
-                db.query(LabResult)
-                .filter(LabResult.document_id == visit.document_id)
-                .all()
-            )
-        # Scope allergies strictly to this visit's document
-        allergies = []
-        if visit.document_id:
-            allergies = (
-                db.query(Allergy)
-                .filter(Allergy.document_id == visit.document_id)
-                .all()
-            )
-        diagnoses = (
-            db.query(DiagnosisMention)
-            .filter(DiagnosisMention.visit_id == visit.id)
-            .all()
+        allergies = (
+            db.query(Allergy).filter(Allergy.document_id == visit.document_id).all()
+            if visit.document_id
+            else []
         )
+        diagnoses = db.query(DiagnosisMention).filter(DiagnosisMention.visit_id == visit.id).all()
         doc = db.get(MedicalDocument, visit.document_id) if visit.document_id else None
 
         lab_entries = [
@@ -273,7 +298,6 @@ def build_timeline_events(db: Session, patient_id: str) -> None:
             for l in labs
         ]
 
-        # Aggregate real page numbers from visit entities
         pages_set = set()
         for m in meds:
             if getattr(m, "page_number", None):
@@ -285,6 +309,20 @@ def build_timeline_events(db: Session, patient_id: str) -> None:
             if getattr(a, "page_number", None):
                 pages_set.add(a.page_number)
         page_numbers_list = sorted(pages_set) if pages_set else [1]
+
+        supporting_text = None
+        if doc:
+            doc_pages = (
+                db.query(DocumentPage)
+                .filter(DocumentPage.document_id == doc.id)
+                .order_by(DocumentPage.page_number)
+                .all()
+            )
+            combined = "\n".join(p.text.strip() for p in doc_pages if p.text and p.text.strip()).strip()
+            if combined:
+                supporting_text = combined[:600] + ("..." if len(combined) > 600 else "")
+        if not supporting_text and visit.visit_summary:
+            supporting_text = visit.visit_summary
 
         db.add(
             TimelineEvent(
@@ -303,7 +341,7 @@ def build_timeline_events(db: Session, patient_id: str) -> None:
                 source_document=doc.original_name if doc else None,
                 source_document_id=doc.id if doc else None,
                 page_numbers=json.dumps(page_numbers_list),
-                supporting_text=None,
+                supporting_text=supporting_text,
                 confidence=visit.confidence,
             )
         )

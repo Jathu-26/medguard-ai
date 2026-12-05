@@ -80,11 +80,14 @@ class LabTrendOut(BaseModel):
     status: str | None = None
     current_value: float | None = None
     unit: str | None = None
+    normal_range_min: float | None = None
+    normal_range_max: float | None = None
     explanation: str = ""
     statuses: list[str] = Field(default_factory=list)
 
 
 class ChatAnswerOut(BaseModel):
+    session_id: str | None = None
     answer: str
     reasoning_summary: str | None = None
     relevant_dates: list[str] = Field(default_factory=list)

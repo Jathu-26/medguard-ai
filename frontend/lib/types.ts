@@ -59,7 +59,7 @@ export interface UploadResponse {
 export interface ProcessingJob {
   id: string;
   patient_id: string;
-  status: "processing" | "completed" | "failed" | "needs_review";
+  status: "queued" | "processing" | "completed" | "failed" | "needs_review";
   current_stage: string;
   overall_progress: number;
   error_message?: string | null;
@@ -193,8 +193,10 @@ export interface Allergy {
 
 export interface EvidenceCitation {
   document_id?: string;
+  document?: string;
   document_name?: string;
   page?: number;
+  snippet?: string;
   excerpt?: string;
   text?: string;
   score?: number;
@@ -202,6 +204,7 @@ export interface EvidenceCitation {
 }
 
 export interface ChatAnswer {
+  session_id?: string | null;
   answer?: string;
   response?: string;
   reasoning_summary?: string | null;
@@ -238,10 +241,37 @@ export interface UploadQueueItem {
   id: string;
   file: File;
   previewUrl?: string;
-  status: "pending" | "uploading" | "processing" | "completed" | "error";
+  status: "pending" | "uploading" | "queued" | "processing" | "completed" | "needs_review" | "error";
   progress: number;
   error?: string;
   documentId?: string;
+  jobId?: string;
+}
+
+export interface WorkerHealth {
+  healthy: boolean;
+  active_workers: number;
+  queued_jobs: number;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  user_id?: string | null;
+  user_email?: string | null;
+  action: string;
+  resource_type?: string | null;
+  resource_id?: string | null;
+  outcome: string;
+  request_id?: string | null;
+  created_at: string;
+}
+
+export interface PatientReviewerAssignment {
+  reviewer_id: string;
+  email: string;
+  role: string;
+  active: boolean;
+  assigned_at?: string | null;
 }
 
 export interface SpecialtyMatch {
